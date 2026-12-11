@@ -1,0 +1,28 @@
+import type en from '../en/common'
+
+export default {
+  appName: 'Luxury Lucky Draw',
+  save: 'Lưu',
+  cancel: 'Hủy',
+  delete: 'Xóa',
+  edit: 'Sửa',
+  add: 'Thêm',
+  confirm: 'Xác nhận',
+  close: 'Đóng',
+  search: 'Tìm kiếm',
+  all: 'Tất cả',
+  export: 'Xuất',
+  import: 'Nhập',
+  back: 'Quay lại',
+  next: 'Tiếp theo',
+  yes: 'Có',
+  no: 'Không',
+  loading: 'Đang tải…',
+  required: 'Bắt buộc',
+  actions: 'Thao tác',
+  details: 'Chi tiết',
+  none: 'Không có',
+  typeToConfirm: 'Nhập {text} để xác nhận',
+  comingSoonTitle: 'Sắp ra mắt',
+  comingSoonBody: 'Mục này đang được chuẩn bị cho buổi lễ.',
+} satisfies Record<keyof typeof en, string>
