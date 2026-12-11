@@ -15,8 +15,8 @@
 - playwright.config.ts — Playwright e2e config (chromium, dev server)
 - e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
 - src/main.tsx — React entry, mounts App
-- src/App.tsx — root: I18nProvider, hash router page switch (AppLayout vs chrome-less Stage), Toaster; temporary lang state
-- src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle)
+- src/App.tsx — root: hydrates the store (ink loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, Toaster
+- src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle persisted to store, event name from store)
 - src/router.tsx — in-house hash router: ROUTES, resolveRoute, useRoute, navigate, Link
 - src/router.test.tsx — resolveRoute tests
 - src/index.css — Tailwind import, fonts, theme tokens, base styles
@@ -28,10 +28,12 @@
 - src/utils/utils.test.ts — ids, strings, dates tests
 - src/tests/ — shared test utils (setup.ts: jest-dom, fake-indexeddb, crypto polyfill)
 - src/tests/rng.ts — test RNGs: createSeededRng re-export, createScriptedSource/createScriptedRng
+- src/tests/excel.ts — Excel test helpers: workbookFromRows, writeBuffer, textBuffer, readBack
 - src/tests/fixtures.ts — domain fixtures: makeParticipant, makePrize, makeState, withWinners, pid, deepFreeze
 - src/types/ — domain types (no React)
 - src/types/index.ts — SPEC §4 types + Result, DrawPlan, DrawError, CommandError, PrizeStatus, PrizeProgress, AuditAction, IneligibilityReason
 - src/constants/ — defaults, schema version, header synonyms
+- src/constants/headerSynonyms.ts — FieldKey, FIELD_KEYS, HEADER_SYNONYMS (EN+VI import header synonyms)
 - src/constants/index.ts — CURRENT_SCHEMA_VERSION, AUDIT_MAX_ENTRIES, DEFAULT_EVENT_INFO, DEFAULT_PREFS, createEmptyState
 - src/services/draw/ — RNG, eligibility, draw engine, commands, audit
 - src/services/draw/index.ts — barrel
@@ -42,10 +44,24 @@
 - src/services/draw/audit.ts — appendAudit (capped at 1000 entries)
 - src/services/storage/ — IndexedDB, repository, migrations, backup, images
 - src/services/storage/migrations.ts — migrate(raw): Result<EventState,string> (guards, defaults, version chain) + migrations.test.ts
-- src/services/excel/ — Excel parse, mapping, validation, template, sample
-- src/services/export/ — export builders and download
+- src/services/storage/db.ts — openDb (idb v1: kv, images stored as ArrayBuffer+mime), StorageAdapter, createIdbStorage(dbName), StorageError/toStorageError
+- src/services/storage/repository.ts — loadInitialState(storage): empty / migrated / {recoveryError, corruptRaw} without overwriting
+- src/services/storage/backup.ts — exportBackup, parseBackup, restoreBackup, referencedImageIds (backup JSON with base64 images)
+- src/services/storage/images.ts — validateImageFile (type, ≤5 MB), downscaleImage (createImageBitmap+canvas; passthrough when unavailable)
+- src/services/storage/storage.test.ts — adapter, repository, backup roundtrip, image validation tests
+- src/services/excel/ — Excel parse, mapping, validation, template, sample (index.ts barrel)
+- src/services/excel/parse.ts — readWorkbook(ArrayBuffer, fileName) → SheetData[] (string cells, header detection, unique headers), checkFileSize, ImportError codes + parse.test.ts
+- src/services/excel/mapping.ts — ColumnMapping, emptyMapping, autoMap(headers) (exact then whole-word contains) + mapping.test.ts
+- src/services/excel/validate.ts — validateRows(sheet, mapping, existing, now) → ImportReport {valid, issues (stable codes), stats} + validate.test.ts
+- src/services/excel/template.ts — buildTemplateWorkbook (sheet Participants, 4 headers, 3 example rows)
+- src/services/excel/sample.ts — generateSampleParticipants (deterministic), SAMPLE_PRIZES, buildSampleWorkbook + sample.test.ts (also template round-trip)
+- src/services/export/ — export builders and download (index.ts barrel)
+- src/services/export/exports.ts — buildParticipants/Winners/WinnersByPrize/FullResults workbooks, sanitizeSheetName, uniqueSheetNames, slugify, exportFileName + exports.test.ts
+- src/services/export/download.ts — downloadWorkbook, downloadBlob (DOM) + download.test.ts
 - src/services/sound/ — Web Audio sound engine
 - src/store/ — zustand store and persistence
+- src/store/eventStore.ts — createEventStore(storage, rng, clock): data + flags, command wrappers, draw lock, serialized debounced persistence, images, backup/reset; singleton useEventStore (IDB `luckydraw`) + pagehide/visibilitychange flush + eventStore.test.ts
+- src/store/selectors.ts — pure selectors (prizes sorted, progress, eligible count, current prize, departments, winners by prize, stats) and memoized use* hooks + selectors.test.ts
 - src/i18n/ — i18n provider, useT, en/ and vi/ namespaces
 - src/i18n/index.ts — public i18n exports
 - src/i18n/translate.ts — Lang type, dictionaries, interpolate, translate (fallback lang → EN → key)
@@ -59,6 +75,7 @@
 - src/hooks/useHotkeys.ts — global shortcuts (ignores fields, open dialogs, modifiers, repeats)
 - src/hooks/useHotkeys.test.tsx — hotkey tests
 - src/hooks/useFullscreen.ts — document fullscreen state + enter/exit/toggle
+- src/hooks/useImageUrl.ts — object URL for a stored image (revoked on change/unmount) + useImageUrl.test.tsx
 - src/components/ — UI components (common, layout, dashboard, participants, prizes, lucky-draw, winners, settings)
 - src/components/common/index.ts — barrel for design-system primitives
 - src/components/common/Button.tsx — Button (primary/solid/ghost/danger; sm/md/lg; icon, loading) + Button.test.tsx
@@ -79,6 +96,7 @@
 - src/components/common/Typography.tsx — GoldText, Eyebrow
 - src/components/common/ParticleBackground.tsx — canvas gold particles + AmbientGlow
 - src/components/layout/ — AppLayout (sidebar + scroll main + particles), Sidebar (nav, presentation link, EN|VI toggle), PageHeader, index.ts
+- src/components/layout/StorageRecoveryDialog.tsx — blocking dialog for unreadable stored data (download raw JSON / start fresh) + StorageRecoveryDialog.test.tsx
 - src/pages/ — page components
 - src/pages/DashboardPage.tsx, ParticipantsPage.tsx, PrizesPage.tsx, LuckyDrawPage.tsx, WinnersPage.tsx, SettingsPage.tsx — placeholders (PageHeader + EmptyState)
 - src/pages/StagePage.tsx — chrome-less stage placeholder (particles + gold title)

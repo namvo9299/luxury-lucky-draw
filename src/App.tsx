@@ -1,8 +1,10 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, type ComponentType } from 'react'
 import { Toaster } from '@/components/common'
 import { AppLayout } from '@/components/layout'
-import { I18nProvider, type Lang } from '@/i18n'
+import { StorageRecoveryDialog } from '@/components/layout/StorageRecoveryDialog'
+import { I18nProvider, useT, type Lang } from '@/i18n'
 import { useRoute, type RoutePath } from '@/router'
+import { useEventStore } from '@/store/eventStore'
 import DashboardPage from '@/pages/DashboardPage'
 import ParticipantsPage from '@/pages/ParticipantsPage'
 import PrizesPage from '@/pages/PrizesPage'
@@ -20,21 +22,47 @@ const PAGES: Record<Exclude<RoutePath, '/stage'>, ComponentType> = {
   '/settings': SettingsPage,
 }
 
+function LoadingScreen() {
+  const t = useT('common')
+  return (
+    <div role="status" aria-label={t('loading')} className="flex h-screen w-screen items-center justify-center bg-ink">
+      <span aria-hidden className="size-6 animate-spin rounded-full border border-gold/25 border-t-gold" />
+    </div>
+  )
+}
+
 export default function App() {
-  // Temporary: the store (built later) will own prefs.lang.
-  const [lang, setLang] = useState<Lang>('en')
+  const hydrated = useEventStore((s) => s.hydrated)
+  const lang = useEventStore((s) => s.data.prefs.lang)
+  const eventName = useEventStore((s) => s.data.event.name)
+  const subtitle = useEventStore((s) => s.data.event.subtitle)
+  const recoveryError = useEventStore((s) => s.recoveryError)
+  const corruptRaw = useEventStore((s) => s.corruptRaw)
   const route = useRoute()
   const Page = route === '/stage' ? null : PAGES[route]
 
+  useEffect(() => {
+    void useEventStore.getState().hydrate()
+  }, [])
+
+  const setLang = (next: Lang) => useEventStore.getState().updatePrefs({ lang: next })
+
   return (
     <I18nProvider lang={lang}>
-      {Page ? (
-        <AppLayout lang={lang} onLangChange={setLang}>
+      {!hydrated ? (
+        <LoadingScreen />
+      ) : Page ? (
+        <AppLayout lang={lang} onLangChange={setLang} eventName={eventName || undefined} subtitle={subtitle || undefined}>
           <Page />
         </AppLayout>
       ) : (
         <StagePage />
       )}
+      <StorageRecoveryDialog
+        error={recoveryError}
+        raw={corruptRaw}
+        onStartFresh={() => useEventStore.getState().resetApplication()}
+      />
       <Toaster />
     </I18nProvider>
   )

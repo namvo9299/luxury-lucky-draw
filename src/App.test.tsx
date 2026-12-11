@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '@/App'
 import { navigate } from '@/router'
+import { useEventStore } from '@/store/eventStore'
 
 function setHash(hash: string) {
   act(() => {
@@ -11,7 +12,14 @@ function setHash(hash: string) {
 }
 
 describe('App', () => {
-  beforeEach(() => setHash('#/'))
+  beforeEach(async () => {
+    setHash('#/')
+    // The app uses the singleton store (fake-indexeddb in tests): start each test empty.
+    await act(async () => {
+      await useEventStore.getState().hydrate()
+      await useEventStore.getState().resetApplication()
+    })
+  })
 
   it('renders the dashboard inside the app shell', () => {
     render(<App />)
@@ -50,5 +58,15 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'vi' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Người tham gia' })).toBeInTheDocument()
+    expect(useEventStore.getState().data.prefs.lang).toBe('vi')
+  })
+
+  it('shows the event name from the store in the sidebar', () => {
+    act(() => {
+      useEventStore.getState().updateEventInfo({ name: 'Gala Night', subtitle: 'Year End 2026' })
+    })
+    render(<App />)
+    expect(screen.getByText('Gala Night')).toBeInTheDocument()
+    expect(screen.getByText('Year End 2026')).toBeInTheDocument()
   })
 })

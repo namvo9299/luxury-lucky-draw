@@ -6,7 +6,7 @@ export const CURRENT_SCHEMA_VERSION = 1
 export const AUDIT_MAX_ENTRIES = 1000
 
 export const DEFAULT_EVENT_INFO: Readonly<EventInfo> = Object.freeze({
-  name: 'Lucky Draw',
+  name: 'Year End Gala',
   subtitle: '',
   welcomeMessage: '',
   showWelcome: false,
