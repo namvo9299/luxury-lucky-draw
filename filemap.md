@@ -13,22 +13,72 @@
 - tsconfig.node.json — TS config for config files and e2e
 - eslint.config.js — ESLint flat config (TS, react-hooks, react-refresh)
 - playwright.config.ts — Playwright e2e config (chromium, dev server)
-- e2e/ — Playwright specs (smoke.spec.ts: app loads)
+- e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
 - src/main.tsx — React entry, mounts App
-- src/App.tsx — root component (placeholder title)
-- src/App.test.tsx — App smoke test
+- src/App.tsx — root: I18nProvider, hash router page switch (AppLayout vs chrome-less Stage), Toaster; temporary lang state
+- src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle)
+- src/router.tsx — in-house hash router: ROUTES, resolveRoute, useRoute, navigate, Link
+- src/router.test.tsx — resolveRoute tests
 - src/index.css — Tailwind import, fonts, theme tokens, base styles
 - src/utils/ — helpers (cn.ts: clsx + tailwind-merge)
+- src/utils/ids.ts — newId(prefix), normalizeEmployeeId, participantIdFor
+- src/utils/strings.ts — normalizeText (trim, collapse spaces, strip diacritics incl. đ, lowercase)
+- src/utils/dates.ts — formatDate (local yyyy-mm-dd), formatTime (local HH:mm:ss), nowIso
+- src/utils/result.ts — ok()/err() helpers for Result
+- src/utils/utils.test.ts — ids, strings, dates tests
 - src/tests/ — shared test utils (setup.ts: jest-dom, fake-indexeddb, crypto polyfill)
+- src/tests/rng.ts — test RNGs: createSeededRng re-export, createScriptedSource/createScriptedRng
+- src/tests/fixtures.ts — domain fixtures: makeParticipant, makePrize, makeState, withWinners, pid, deepFreeze
 - src/types/ — domain types (no React)
+- src/types/index.ts — SPEC §4 types + Result, DrawPlan, DrawError, CommandError, PrizeStatus, PrizeProgress, AuditAction, IneligibilityReason
 - src/constants/ — defaults, schema version, header synonyms
+- src/constants/index.ts — CURRENT_SCHEMA_VERSION, AUDIT_MAX_ENTRIES, DEFAULT_EVENT_INFO, DEFAULT_PREFS, createEmptyState
 - src/services/draw/ — RNG, eligibility, draw engine, commands, audit
+- src/services/draw/index.ts — barrel
+- src/services/draw/rng.ts — Rng, createRngFromSource (rejection sampling), cryptoRng, createSeededRng (non-crypto), pickDistinct + rng.test.ts
+- src/services/draw/eligibility.ts — getPrizeProgress, getEligibleParticipants (alias getEligible), explainIneligibility, findPrize, countDrawn + eligibility.test.ts
+- src/services/draw/engine.ts — planDraw, commitDraw (re-validating, idempotent on batchId) + engine.test.ts
+- src/services/draw/commands.ts — undo/reset/newEvent, participant and prize mutations, event info, prefs + commands.test.ts
+- src/services/draw/audit.ts — appendAudit (capped at 1000 entries)
 - src/services/storage/ — IndexedDB, repository, migrations, backup, images
+- src/services/storage/migrations.ts — migrate(raw): Result<EventState,string> (guards, defaults, version chain) + migrations.test.ts
 - src/services/excel/ — Excel parse, mapping, validation, template, sample
 - src/services/export/ — export builders and download
 - src/services/sound/ — Web Audio sound engine
 - src/store/ — zustand store and persistence
 - src/i18n/ — i18n provider, useT, en/ and vi/ namespaces
+- src/i18n/index.ts — public i18n exports
+- src/i18n/translate.ts — Lang type, dictionaries, interpolate, translate (fallback lang → EN → key)
+- src/i18n/context.ts — LangContext
+- src/i18n/I18nProvider.tsx — provider (sets <html lang>)
+- src/i18n/useT.ts — useT(ns), useLang()
+- src/i18n/i18n.test.tsx — interpolation, VI switch, fallback, key parity tests
+- src/i18n/en/ — English dictionaries per namespace (index.ts aggregates; common, nav, dashboard, participants, prizes, draw, winners, settings)
+- src/i18n/vi/ — Vietnamese dictionaries, typed to require every EN key
 - src/hooks/ — React hooks
+- src/hooks/useHotkeys.ts — global shortcuts (ignores fields, open dialogs, modifiers, repeats)
+- src/hooks/useHotkeys.test.tsx — hotkey tests
+- src/hooks/useFullscreen.ts — document fullscreen state + enter/exit/toggle
 - src/components/ — UI components (common, layout, dashboard, participants, prizes, lucky-draw, winners, settings)
+- src/components/common/index.ts — barrel for design-system primitives
+- src/components/common/Button.tsx — Button (primary/solid/ghost/danger; sm/md/lg; icon, loading) + Button.test.tsx
+- src/components/common/Card.tsx — Card (featured glow), CardHeader, CardTitle, CardContent
+- src/components/common/Field.tsx — Input, Textarea, Label, FieldError
+- src/components/common/Select.tsx — Radix Select with options prop
+- src/components/common/Switch.tsx — Radix Switch
+- src/components/common/Slider.tsx — Radix Slider
+- src/components/common/DropdownMenu.tsx — Radix DropdownMenu styled wrappers
+- src/components/common/Dialog.tsx — Radix Dialog with motion fade/scale
+- src/components/common/ConfirmDialog.tsx — confirm dialog (tone, requireText gating, async onConfirm) + ConfirmDialog.test.tsx
+- src/components/common/toastStore.ts — zustand toast store and toast.success/error/info
+- src/components/common/Toaster.tsx — bottom-right toast stack
+- src/components/common/Table.tsx — Table, THead, TBody, TR, TH, TD
+- src/components/common/Badge.tsx — Badge (gold/muted/success/danger)
+- src/components/common/EmptyState.tsx — empty state with gold-ring icon
+- src/components/common/Stat.tsx — eyebrow label + large gold serif number
+- src/components/common/Typography.tsx — GoldText, Eyebrow
+- src/components/common/ParticleBackground.tsx — canvas gold particles + AmbientGlow
+- src/components/layout/ — AppLayout (sidebar + scroll main + particles), Sidebar (nav, presentation link, EN|VI toggle), PageHeader, index.ts
 - src/pages/ — page components
+- src/pages/DashboardPage.tsx, ParticipantsPage.tsx, PrizesPage.tsx, LuckyDrawPage.tsx, WinnersPage.tsx, SettingsPage.tsx — placeholders (PageHeader + EmptyState)
+- src/pages/StagePage.tsx — chrome-less stage placeholder (particles + gold title)

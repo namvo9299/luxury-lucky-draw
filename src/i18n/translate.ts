@@ -1,7 +1,8 @@
 import en from './en'
 import vi from './vi'
 
-export type Lang = 'en' | 'vi'
+import type { Lang } from '@/types'
+export type { Lang }
 export const LANGS: readonly Lang[] = ['en', 'vi']
 
 export const dictionaries = { en, vi } as const
