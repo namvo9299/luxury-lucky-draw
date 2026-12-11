@@ -1,19 +1,57 @@
-import { AmbientGlow, Eyebrow, GoldText, ParticleBackground } from '@/components/common'
+import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Stage } from '@/components/lucky-draw'
+import { useFullscreen } from '@/hooks/useFullscreen'
 import { useT } from '@/i18n'
+import { navigate } from '@/router'
+import { cn } from '@/utils/cn'
 
+const IDLE_MS = 2000
+
+/** Chrome-less presentation page (/stage): the stage fills the viewport. */
 export default function StagePage() {
   const t = useT('draw')
-  const tn = useT('nav')
+  const fullscreen = useFullscreen()
+  const [pointerActive, setPointerActive] = useState(false)
+
+  // The exit control and the cursor show on mouse movement and hide after 2 s idle.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onMove = () => {
+      setPointerActive(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => setPointerActive(false), IDLE_MS)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('pointerdown', onMove)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('pointerdown', onMove)
+    }
+  }, [])
+
+  const exit = () => {
+    fullscreen.exit()
+    navigate('/draw')
+  }
+
   return (
-    <main className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-ink">
-      <ParticleBackground density={0.6} />
-      <AmbientGlow className="h-[70vh]" />
-      <div className="relative flex flex-col items-center text-center">
-        <Eyebrow>{tn('defaultEventName')}</Eyebrow>
-        <h1 className="mt-6 font-display text-7xl leading-none font-semibold md:text-8xl">
-          <GoldText>{t('title')}</GoldText>
-        </h1>
-      </div>
+    <main className={cn('relative h-screen w-screen overflow-hidden bg-ink', !pointerActive && 'cursor-none')}>
+      <h1 className="sr-only">{t('title')}</h1>
+      <Stage presentation />
+      <button
+        type="button"
+        onClick={exit}
+        className={cn(
+          'absolute top-1 left-1 z-10 inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-[11px] text-muted/70',
+          'transition-opacity duration-500 ease-out hover:text-fg focus-visible:opacity-100',
+          pointerActive ? 'opacity-100' : 'pointer-events-none opacity-0',
+        )}
+      >
+        <ArrowLeft aria-hidden className="size-3" />
+        {t('backToOperator')}
+      </button>
     </main>
   )
 }

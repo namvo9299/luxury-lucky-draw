@@ -98,5 +98,57 @@
 - src/components/layout/ — AppLayout (sidebar + scroll main + particles), Sidebar (nav, presentation link, EN|VI toggle), PageHeader, index.ts
 - src/components/layout/StorageRecoveryDialog.tsx — blocking dialog for unreadable stored data (download raw JSON / start fresh) + StorageRecoveryDialog.test.tsx
 - src/pages/ — page components
-- src/pages/DashboardPage.tsx, ParticipantsPage.tsx, PrizesPage.tsx, LuckyDrawPage.tsx, WinnersPage.tsx, SettingsPage.tsx — placeholders (PageHeader + EmptyState)
-- src/pages/StagePage.tsx — chrome-less stage placeholder (particles + gold title)
+- src/pages/DashboardPage.tsx, ParticipantsPage.tsx, PrizesPage.tsx, WinnersPage.tsx, SettingsPage.tsx — placeholders (PageHeader + EmptyState)
+- src/pages/StagePage.tsx — /stage presentation: Stage (presentation) at 100vw×100vh, sr-only h1, exit control + cursor that hide after 2 s idle
+- src/pages/PrizesPage.tsx — prizes admin: header summary, ordered prize rows (HTML5 drag-and-drop + up/down reorder), add/edit dialog, delete confirm (type name when winners exist), sample prizes, empty state + PrizesPage.test.tsx
+- src/components/prizes/ — prizes page components (index.ts barrel)
+- src/components/prizes/PrizeRow.tsx — horizontal prize row: reorder controls, order number, thumbnail, badges, progress, enable switch, draw/edit/delete actions, drop indicator
+- src/components/prizes/PrizeFormDialog.tsx — add/edit prize dialog (validation, eligibility option cards, enabled switch, image upload/replace/remove applied after save)
+- src/components/prizes/PrizeThumbnail.tsx — 72×72 prize image or gold-ring gift placeholder
+- src/components/prizes/messages.ts — translate CommandError / ImageActionError to prizes-namespace messages
+- src/pages/ParticipantsPage.tsx — participants page: header actions (import, add, template, export), search (diacritic-insensitive) + department filter, sortable paginated table (50/page), details/add/edit/delete dialogs, import wizard
+- src/components/participants/participantList.ts — pure helpers: search index, filter, sort (vi collator), nextSort, groupWinsByParticipant, pageBounds + participantList.test.ts
+- src/components/participants/ParticipantsTable.tsx — participants table (sortable ID/name headers, generated-ID badge, wins badge, view/edit/delete icon buttons)
+- src/components/participants/ParticipantFormDialog.tsx — add/edit dialog (name required ≤120, email warning, department datalist, employee ID conflict error)
+- src/components/participants/ParticipantDetailsDialog.tsx — details dialog (all fields, internal ID explanation, extra info, wins list)
+- src/components/participants/ImportWizard.tsx — 5-step import wizard (upload/sheet/map/review/done) over services/excel + ImportWizard.test.tsx
+- src/components/participants/ParticipantsPage.test.tsx — page tests (empty state, search, department filter, sort, pagination, add/edit/delete, details)
+- src/components/participants/testUtils.ts — test helpers (Radix jsdom polyfills, singleton store reset, seed)
+- src/pages/WinnersPage.tsx — winners page: summary header, Export + Admin menus, search/prize/department/sort toolbar, list or grouped-by-prize view, details dialog, audit log, empty state + WinnersPage.test.tsx
+- src/components/winners/filterWinners.ts — pure helpers: filterWinners (diacritic-insensitive search, prize/department filter, sequence sort), lastBatch, countBatches, shortBatchId
+- src/components/winners/exportResults.ts — exportResults(kind, state): build workbook via services/export + download, returns file name (shared by winners/dashboard/settings)
+- src/components/winners/WinnersActions.tsx — WinnersExportMenu (3 exports + toast), WinnersAdminMenu (undo last batch confirm, reset-a-prize dialog, reset all with RESET)
+- src/components/winners/WinnersTable.tsx — winners table (#, serif name, employee ID, department, prize, date, time, batch, view)
+- src/components/winners/WinnerDetailsDialog.tsx — winner details (snapshot, prize, time, batch members, still in list, other wins)
+- src/components/winners/AuditLog.tsx — collapsible audit log card (newest first, time + action badge + detail)
+- src/components/winners/testUtils.tsx — test helpers for winners/dashboard/settings pages (jsdom polyfills, store reset, I18n+Toaster render, fixtures)
+- src/pages/DashboardPage.tsx — dashboard: first-run panel when empty; otherwise hero (logo + event name), stat row, prize progress, recent winners, readiness checklist, quick actions + DashboardPage.test.tsx
+- src/components/dashboard/loadDemo.ts — loadDemoEvent (60 sample participants + 5 sample prizes, renames default event to "Year End Gala 2026"), hasEventData
+- src/components/dashboard/FirstRunPanel.tsx — welcome panel: load demo event (confirm if data exists), start by importing
+- src/components/dashboard/PrizeProgressList.tsx — prize rows (rule badge, gold progress bar, drawn/quantity, status); click sets current prize and opens /draw
+- src/components/dashboard/RecentWinners.tsx — last 8 winners
+- src/components/dashboard/ReadinessChecklist.tsx — participants / prizes / current prize checklist with links
+- src/components/dashboard/QuickActions.tsx — open draw, open stage, import participants, export full results
+- src/pages/SettingsPage.tsx — settings page: event, presentation & sound, data, storage notice, about cards + SettingsPage.test.tsx
+- src/components/settings/EventSettingsCard.tsx — event name/subtitle/welcome (save on blur or Save), logo upload/preview/remove, welcome toggle
+- src/components/settings/PresentationSettingsCard.tsx — language, sound switch, volume slider, reveal speed, keyboard shortcut table
+- src/components/settings/DataSettingsCard.tsx — backup export/import (confirm), Excel exports, demo data, new event (keep participants + type NEW EVENT), reset application (type RESET)
+- src/components/settings/StorageNotice.tsx — local-storage disclaimer card + lastSaveError danger banner
+- src/components/settings/AboutCard.tsx — app name, version, randomness note
+- src/components/settings/messages.ts — translated messages for image and backup import errors
+- src/pages/LuckyDrawPage.tsx — operator draw page: header (Open presentation → fullscreen + /stage), save-error banner, empty states, embedded 16:9 Stage + operator panel
+- src/services/sound/soundEngine.ts — createSoundEngine: Web Audio synthesis (start swell, decelerating roll ticks, bell reveal, celebrate arpeggio), lazy unlock, safe no-ops + soundEngine.test.ts
+- src/services/sound/index.ts — getSoundEngine() singleton + re-exports
+- src/components/lucky-draw/index.ts — barrel (Stage, operator panel cards, BatchSizeControl, drawUiStore)
+- src/components/lucky-draw/Stage.tsx — shared draw stage: layout/frame, draw handler (store.draw first, then reveal), hotkeys, sound/confetti wiring, disabled-reason banner, refresh-safe end state + Stage.test.tsx
+- src/components/lucky-draw/drawSequence.ts — pure reveal state machine (idle/spinning/revealing/confirmed/summary), timings, latestBatchOf
+- src/components/lucky-draw/useDrawSequence.ts — timer-driven hook over the state machine (timing frozen at start) + useDrawSequence.test.ts
+- src/components/lucky-draw/drawUiStore.ts — non-persisted UI store (batchSize, welcomeDismissed, animating) + clampBatchSize
+- src/components/lucky-draw/drawAvailability.ts — drawBlockOf (why Draw is unavailable), block/error messages
+- src/components/lucky-draw/Roulette.tsx — three-line rAF name roulette with cubic ease-out landing on the winner (ref-updated DOM)
+- src/components/lucky-draw/rouletteReel.ts — rouletteSteps, buildReel, sampleFillerNames (decorative Math.random)
+- src/components/lucky-draw/WinnerReveal.tsx — winner name reveal (letter-spacing, gold rules, ID · dept, confirmed indicator)
+- src/components/lucky-draw/BatchSummary.tsx — grid of a batch's winners (columns by count)
+- src/components/lucky-draw/Confetti.tsx — canvas confetti burst (disabled under reduced motion / jsdom)
+- src/components/lucky-draw/BatchSizeControl.tsx — −/+ winners-per-draw stepper + "draw all remaining"
+- src/components/lucky-draw/OperatorPanel.tsx — PrizeSelectorList, PresentationSettings, LastBatchCard, ShortcutsCard

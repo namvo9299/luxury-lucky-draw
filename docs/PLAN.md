@@ -8,8 +8,8 @@ Page tasks (6–9) touch only their own `pages/`, `components/<area>/`, `i18n/{e
 3. [x] **Design system, shell, i18n** (medium) — SPEC §9, §11: primitives in `components/common`, `components/layout` (AppLayout, Sidebar, PageHeader), hash router with all routes and placeholder pages, `ParticleBackground`, i18n provider + all namespace files (common, nav filled; others stubbed). Verify: renders, tests for router + i18n.
 4. [x] **Store and persistence** (careful) — SPEC §7. Verify: fake-indexeddb tests (restore after reload, winner saved before resolve, undo persisted, reset, backup roundtrip incl. images, migration of v1).
 5. [x] **Excel services** (medium) — SPEC §8 incl. exports + sample data. Verify: unit tests with generated workbooks.
-6. [ ] **Participants page and import** (medium) — import wizard, list, search, filter, details, CRUD, template download.
-7. [ ] **Prizes page** (medium) — CRUD, image, eligibility, enable, reorder, status/remaining, set current.
-8. [ ] **Lucky draw stage** (careful) — stage + operator panel, state machine, roulette, reveal, confetti, sound, fullscreen, hotkeys, warnings, refresh safety.
-9. [ ] **Winners, dashboard, settings** (medium) — history, undo/reset, audit, exports, dashboard, settings, backup, demo data.
+6. [x] **Participants page and import** (medium) — import wizard, list, search, filter, details, CRUD, template download.
+7. [x] **Prizes page** (medium) — CRUD, image, eligibility, enable, reorder, status/remaining, set current.
+8. [x] **Lucky draw stage** (careful) — stage + operator panel, state machine, roulette, reveal, confetti, sound, fullscreen, hotkeys, warnings, refresh safety.
+9. [x] **Winners, dashboard, settings** (medium) — history, undo/reset, audit, exports, dashboard, settings, backup, demo data.
 10. [ ] **E2E and README** (medium) — Playwright flows, README, `public/samples/`.
