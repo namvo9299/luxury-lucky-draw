@@ -1,0 +1,52 @@
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/600-italic.css";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #080808;
+  --color-panel: #121212;
+  --color-panel-2: #1a1a1a;
+  --color-gold: #D4AF37;
+  --color-champagne: #F5D98E;
+  --color-gold-dark: #8C6B20;
+  --color-fg: #FFFFFF;
+  --color-muted: #A1A1AA;
+  --color-line: rgb(212 175 55 / 0.18);
+  --color-danger: #E5484D;
+  --color-success: #4CC38A;
+  --font-display: "Cormorant Garamond", serif;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-ink text-fg font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-gold/30;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a2a transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 4px;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-champagne);
+    outline-offset: 2px;
+  }
+}

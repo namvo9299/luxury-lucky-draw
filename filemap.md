@@ -4,3 +4,31 @@
 - docs/SPEC.md — specification (architecture, data model, rules, design)
 - docs/PLAN.md — task list and status
 - filemap.md — this index
+- package.json — npm manifest, scripts, dependencies
+- index.html — Vite HTML entry
+- public/favicon.svg — gold star favicon
+- vite.config.ts — Vite + Tailwind + React plugins, `@` alias, Vitest config
+- tsconfig.json — TS project references root
+- tsconfig.app.json — TS config for src (strict, `@/*` alias)
+- tsconfig.node.json — TS config for config files and e2e
+- eslint.config.js — ESLint flat config (TS, react-hooks, react-refresh)
+- playwright.config.ts — Playwright e2e config (chromium, dev server)
+- e2e/ — Playwright specs (smoke.spec.ts: app loads)
+- src/main.tsx — React entry, mounts App
+- src/App.tsx — root component (placeholder title)
+- src/App.test.tsx — App smoke test
+- src/index.css — Tailwind import, fonts, theme tokens, base styles
+- src/utils/ — helpers (cn.ts: clsx + tailwind-merge)
+- src/tests/ — shared test utils (setup.ts: jest-dom, fake-indexeddb, crypto polyfill)
+- src/types/ — domain types (no React)
+- src/constants/ — defaults, schema version, header synonyms
+- src/services/draw/ — RNG, eligibility, draw engine, commands, audit
+- src/services/storage/ — IndexedDB, repository, migrations, backup, images
+- src/services/excel/ — Excel parse, mapping, validation, template, sample
+- src/services/export/ — export builders and download
+- src/services/sound/ — Web Audio sound engine
+- src/store/ — zustand store and persistence
+- src/i18n/ — i18n provider, useT, en/ and vi/ namespaces
+- src/hooks/ — React hooks
+- src/components/ — UI components (common, layout, dashboard, participants, prizes, lucky-draw, winners, settings)
+- src/pages/ — page components

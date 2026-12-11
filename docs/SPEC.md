@@ -7,7 +7,7 @@ Goals: Excel participant import with column mapping; multiple prizes with per-pr
 Non-goals: multi-user sync, server storage, authentication, external APIs, mobile-first admin (admin works ≥1024px; stage is responsive, optimized for 1920×1080).
 
 ## 2. Stack
-Vite 6, React 19, TypeScript strict (`noUncheckedIndexedAccess` on), Tailwind CSS v4 (`@tailwindcss/vite`), Radix primitives (dialog, select, switch, slider, dropdown-menu) wrapped as own shadcn-style components, `lucide-react`, `motion` (import from `motion/react`), `zustand`, SheetJS `xlsx` from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, `idb`, `@fontsource/cormorant-garamond` + `@fontsource/be-vietnam-pro`. Tests: Vitest + @testing-library/react + jsdom + fake-indexeddb; Playwright (chromium).
+Vite 8, React 19, TypeScript 6 strict (`noUncheckedIndexedAccess` on), Tailwind CSS v4 (`@tailwindcss/vite`), Radix primitives (dialog, select, switch, slider, dropdown-menu) wrapped as own shadcn-style components, `lucide-react`, `motion` (import from `motion/react`), `zustand`, SheetJS `xlsx` from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, `idb`, `@fontsource/cormorant-garamond` + `@fontsource/be-vietnam-pro`. Tests: Vitest + @testing-library/react + jsdom + fake-indexeddb; Playwright (chromium).
 
 ## 3. Architecture
 ```
