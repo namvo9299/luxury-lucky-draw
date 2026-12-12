@@ -16,6 +16,7 @@
 - playwright.config.ts — Playwright e2e config (chromium, dev server; optional PLAYWRIGHT_BASE_URL and PLAYWRIGHT_CHANNEL)
 - e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
 - e2e/multi-tab.spec.ts — several windows on one database: stale window cannot erase a winner, live update, simultaneous draws
+- e2e/large-screen.spec.ts — the 4K stage keeps the 1080p proportions
 - src/main.tsx — React entry, mounts App
 - src/App.tsx — root: hydrates the store (ink loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, ConflictNotice (toast when a change was dropped), Toaster
 - src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle persisted to store, event name from store)
@@ -80,6 +81,7 @@
 - src/hooks/useHotkeys.test.tsx — hotkey tests
 - src/hooks/useFullscreen.ts — document fullscreen state + enter/exit/toggle
 - src/hooks/useImageUrl.ts — object URL for a stored image (revoked on change/unmount) + useImageUrl.test.tsx
+- src/hooks/useStageScale.ts — zoom factor of the presentation page on screens larger than 1920×1080
 - src/components/ — UI components (common, layout, dashboard, participants, prizes, lucky-draw, winners, settings)
 - src/components/common/index.ts — barrel for design-system primitives
 - src/components/common/Button.tsx — Button (primary/solid/ghost/danger; sm/md/lg; icon, loading) + Button.test.tsx

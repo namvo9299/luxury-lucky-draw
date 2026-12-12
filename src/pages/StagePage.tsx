@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Stage } from '@/components/lucky-draw'
 import { useFullscreen } from '@/hooks/useFullscreen'
+import { useStageScale } from '@/hooks/useStageScale'
 import { useT } from '@/i18n'
 import { navigate } from '@/router'
 import { cn } from '@/utils/cn'
@@ -12,6 +13,7 @@ const IDLE_MS = 2000
 export default function StagePage() {
   const t = useT('draw')
   const fullscreen = useFullscreen()
+  const scale = useStageScale()
   const [pointerActive, setPointerActive] = useState(false)
 
   // The exit control and the cursor show on mouse movement and hide after 2 s idle.
@@ -39,7 +41,10 @@ export default function StagePage() {
   return (
     <main className={cn('relative h-screen w-screen overflow-hidden bg-ink', !pointerActive && 'cursor-none')}>
       <h1 className="sr-only">{t('title')}</h1>
-      <Stage presentation />
+      {/* Same effect as browser zoom, so 4K screens look like 1080p ones, only sharper. */}
+      <div className="absolute inset-0" style={{ zoom: scale }}>
+        <Stage presentation />
+      </div>
       <button
         type="button"
         onClick={exit}
