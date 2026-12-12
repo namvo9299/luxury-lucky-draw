@@ -1,3 +1,4 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/dashboard'
 
 export default {
@@ -28,7 +29,8 @@ export default {
   readyParticipants: 'Đã nhập danh sách người tham gia',
   readyParticipantsDetail: '{count} người tham gia',
   readyPrizes: 'Đã thiết lập giải thưởng',
-  readyPrizesDetail: '{count} giải · {slots} suất trúng',
+  readyPrizesDetail: '{count} giải',
+  readySlotsDetail: '{count} suất trúng',
   readyCurrentPrize: 'Đã chọn giải đang quay',
   readyCurrentPrizeDetail: '{prize}',
   readyDone: 'Xong',
@@ -48,4 +50,4 @@ export default {
   demoConfirmTitle: 'Tải sự kiện mẫu?',
   demoConfirmBody: 'Thao tác này sẽ thêm 60 người tham gia mẫu và 5 giải thưởng mẫu vào dữ liệu hiện tại.',
   demoLoaded: 'Đã tải sự kiện mẫu: {participants} người tham gia, {prizes} giải thưởng',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

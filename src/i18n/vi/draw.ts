@@ -1,3 +1,4 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/draw'
 
 export default {
@@ -33,7 +34,7 @@ export default {
   reasonPrizeDisabled: 'Giải thưởng này đang tạm khóa',
   reasonPrizeComplete: 'Đã bốc đủ người trúng cho giải này',
   reasonNoEligible: 'Không còn người tham gia hợp lệ',
-  reasonInsufficient: 'Chỉ còn {available} người hợp lệ cho {count} suất trúng giải',
+  reasonInsufficient: 'Chỉ còn {count} người hợp lệ cho {winners} suất trúng giải',
   drawAvailable: 'Bốc {available} người',
 
   // batch size
@@ -47,10 +48,12 @@ export default {
   errPrizeDisabled: 'Giải thưởng này đang tạm khóa.',
   errPrizeComplete: 'Đã bốc đủ người trúng cho giải này.',
   errNoEligible: 'Không còn người tham gia hợp lệ cho giải này.',
-  errInsufficient: 'Chỉ còn {available} người tham gia hợp lệ.',
-  errExceedsRemaining: 'Giải này chỉ còn {remaining} suất.',
+  errInsufficient: 'Chỉ còn {count} người tham gia hợp lệ.',
+  errExceedsRemaining: 'Giải này chỉ còn {count} suất.',
   errInvalidCount: 'Số người trúng giải không hợp lệ.',
   errInProgress: 'Một lượt bốc thăm đang diễn ra.',
+  errStateChanged:
+    'Sự kiện vừa được thay đổi ở một cửa sổ khác nên chưa bốc thăm. Dữ liệu mới nhất đã được tải; hãy kiểm tra rồi bốc thăm lại.',
   errDrawFailed: 'Không thể hoàn tất lượt bốc thăm. Chưa có người trúng nào được ghi nhận.',
   persistErrorToast: 'Đã bốc thăm nhưng không lưu được: kết quả chỉ nằm trong bộ nhớ. Hãy xuất bản sao lưu trong Cài đặt ngay.',
   saveErrorBanner: 'Lưu thất bại: kết quả chỉ nằm trong bộ nhớ. Hãy xuất bản sao lưu trong Cài đặt trước khi đóng trang.',
@@ -88,4 +91,4 @@ export default {
   noPrizesTitle: 'Chưa có giải thưởng',
   noPrizesBody: 'Hãy tạo các giải thưởng sẽ trao trong đêm nay.',
   goToPrizes: 'Đến trang giải thưởng',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

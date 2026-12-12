@@ -91,7 +91,7 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(state().participants).toHaveLength(60))
     expect(state().prizes).toHaveLength(5)
     expect(state().audit.at(-1)?.action).toBe('import-backup')
-    expect(await screen.findByText('Backup restored: 60 participants, 5 prizes, 0 winners')).toBeInTheDocument()
+    expect(await screen.findByText('Backup restored. Participants: 60, prizes: 5, winners: 0.')).toBeInTheDocument()
   })
 
   it('reports an invalid backup file with a translated error', async () => {

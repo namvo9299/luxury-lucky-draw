@@ -10,16 +10,22 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
  */
 const BENIGN_CONSOLE_ERRORS: readonly RegExp[] = []
 
+function collectErrors(page: Page, errors: string[]): void {
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return
+    const text = msg.text()
+    if (!BENIGN_CONSOLE_ERRORS.some((re) => re.test(text))) errors.push(`console: ${text}`)
+  })
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+}
+
 export const test = base.extend<{ errors: string[] }>({
   errors: [
-    async ({ page }, use) => {
+    async ({ page, context }, use) => {
       const errors: string[] = []
-      page.on('console', (msg) => {
-        if (msg.type() !== 'error') return
-        const text = msg.text()
-        if (!BENIGN_CONSOLE_ERRORS.some((re) => re.test(text))) errors.push(`console: ${text}`)
-      })
-      page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+      collectErrors(page, errors)
+      // Windows opened by the test itself are checked too.
+      context.on('page', (other) => collectErrors(other, errors))
 
       await page.goto('/')
       await page.evaluate(

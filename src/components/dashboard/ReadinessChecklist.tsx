@@ -20,7 +20,7 @@ export function ReadinessChecklist() {
       key: 'prizes',
       done: stats.prizes > 0,
       label: t('readyPrizes'),
-      detail: t('readyPrizesDetail', { count: stats.prizes, slots: stats.totalSlots }),
+      detail: `${t('readyPrizesDetail', { count: stats.prizes })} · ${t('readySlotsDetail', { count: stats.totalSlots })}`,
       to: '/prizes',
     },
     {

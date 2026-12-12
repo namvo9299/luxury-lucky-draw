@@ -20,6 +20,10 @@ if (!g.crypto) {
   }
 }
 
+// Node has a BroadcastChannel that reaches other test files in the same process. Stores under
+// test run without one; tests of syncing between windows pass their own channel.
+Reflect.deleteProperty(globalThis, 'BroadcastChannel')
+
 // Radix primitives (Select, Switch, Slider, DropdownMenu) use APIs jsdom lacks.
 const elementProto = Element.prototype as unknown as Record<string, unknown>
 elementProto.hasPointerCapture ??= () => false

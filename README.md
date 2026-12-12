@@ -50,7 +50,7 @@ npm run lint
 
 `npm run samples` regenerates the files in `public/samples/`.
 
-The end-to-end suite (`e2e/`) covers importing the sample workbook and drawing, eligibility rules and exhausted pools, persistence across reloads and undo, all Excel exports plus the backup, and presentation shortcuts and language switching. Every test starts from an empty database and fails on any console error.
+The end-to-end suite (`e2e/`) covers importing the sample workbook and drawing, eligibility rules and exhausted pools, persistence across reloads and undo, several windows at once, all Excel exports plus the backup, and presentation shortcuts and language switching. Every test starts from an empty database and fails on any console error.
 
 ## Usage walkthrough
 
@@ -139,7 +139,7 @@ Winner selection lives in `src/services/draw` and has no UI dependencies. `Math.
 3. **k distinct winners**: a partial Fisher–Yates shuffle runs on a copy of the eligible list. For `i = 0 … k−1`, swap position `i` with a uniformly random position `j ∈ [i, len)`. The first `k` elements are a uniformly random, duplicate-free selection, and the cost is O(k) random numbers.
 4. **Plan, then commit**: `planDraw` computes the eligible pool and picks the winners. `commitDraw` re-validates everything (the prize still exists, is enabled and has enough remaining slots, and every winner is still eligible and distinct), then appends the winner records with increasing sequence numbers and an audit entry.
 5. **Saved before shown**: the store awaits the IndexedDB write of the committed result before the UI starts the reveal animation. The animation only *reveals* stored winners. It cannot influence or change the result, and a reload after the commit shows the confirmed winners without drawing again.
-6. **Draw lock and idempotency**: a draw-in-flight lock rejects a second draw (double click, Space held) until the first one finishes. Each batch has a unique `batchId`, and committing a batch whose id is already recorded is a no-op, so the same batch can never be stored twice.
+6. **Draw lock, idempotency and several windows**: a draw-in-flight lock rejects a second draw (double click, Space held) until the first one finishes. Each batch has a unique `batchId`, and committing a batch whose id is already recorded is a no-op, so the same batch can never be stored twice. Across windows of the same browser, the result is written only if the stored data is still the data it was drawn from. If another window saved first, nothing is recorded or animated, the latest data is loaded and the operator is asked to draw again. Two windows drawing at the same moment can therefore never exceed a prize's quantity or break an eligibility rule.
 
 ## Eligibility rules
 
@@ -169,6 +169,7 @@ If step 4 is drawn before step 2, the First Prize pool shrinks further, because 
 - All data lives in this browser's **IndexedDB** (database `luckydraw`): one versioned state document plus uploaded images. Nothing leaves the device: no server, analytics, fonts CDN or external API.
 - The state carries a `schemaVersion`. On load, `migrations.ts` validates the stored shape and upgrades older versions. If stored data cannot be read, the app does not overwrite it: it offers to download the raw data or start fresh.
 - Writes are debounced (≤150 ms) and flushed when the page is hidden or closed. Draw results are written immediately and awaited before they are revealed. If saving fails, a persistent warning tells you to export a backup.
+- **Several windows of the same browser stay in sync.** Every save checks that no other window saved in the meantime, so an outdated window can never overwrite newer results. If two windows change something at the same moment, the first one wins: the other loads the latest data and a message asks you to repeat your last change.
 - **Browser storage is not a centralized database or a secure multi-user system.** Data is per browser and per device, can be cleared by the user, by browser settings or by storage pressure, and is readable by anyone who uses this browser profile. Use **Export backup** regularly and keep the file somewhere safe.
 
 ## Excel formats
@@ -230,8 +231,9 @@ See `filemap.md` for a file-by-file index.
 
 ## Known limitations
 
-- **Single browser, single device.** There is no sync between browsers, devices or users.
-- **No multi-screen sync between windows.** The operator view and the presentation are not linked across windows. Open the presentation in the same tab (**Open presentation**) and switch back with the on-screen link.
+- **Single browser, single device.** Windows and tabs of the same browser profile stay in sync. Other browsers, private windows, devices and users do not.
+- **The animation plays only in the window where the draw is started.** Other windows show the confirmed result as soon as it is saved, which is before the reveal ends in the first window. To show the animation on the projector, start the draw in the projector window (or use **Open presentation** in the same tab).
+- **The current prize, language and sound settings are shared** by all windows, because they are part of the event data.
 - **Frozen header rows** in exported Excel files are not supported (SheetJS Community Edition does not write them).
 - **Images** (prize pictures, event logo) are limited to 5 MB each and stored locally in IndexedDB.
 - **Audio** starts only after a user gesture (browser autoplay policy). The first click or key press on the stage unlocks it.

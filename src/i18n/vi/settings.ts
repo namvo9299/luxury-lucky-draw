@@ -1,3 +1,4 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/settings'
 
 export default {
@@ -97,4 +98,4 @@ export default {
   aboutRandom: 'Tính ngẫu nhiên',
   aboutRandomBody:
     'Người trúng giải được chọn bằng bộ sinh số ngẫu nhiên mật mã của trình duyệt (crypto.getRandomValues), dùng lấy mẫu loại bỏ để không thiên lệch và xáo trộn Fisher–Yates.',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

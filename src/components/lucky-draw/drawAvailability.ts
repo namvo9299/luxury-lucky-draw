@@ -39,7 +39,7 @@ export function drawBlockMessage(t: TFunction<'draw'>, block: DrawBlock): string
     case 'noEligible':
       return t('reasonNoEligible')
     case 'insufficient':
-      return t('reasonInsufficient', { available: block.available, count: block.count })
+      return t('reasonInsufficient', { count: block.available, winners: block.count })
   }
 }
 
@@ -54,13 +54,15 @@ export function drawErrorMessage(t: TFunction<'draw'>, error: DrawActionError): 
     case 'NO_ELIGIBLE':
       return t('errNoEligible')
     case 'INSUFFICIENT_ELIGIBLE':
-      return t('errInsufficient', { available: error.available })
+      return t('errInsufficient', { count: error.available })
     case 'EXCEEDS_REMAINING':
-      return t('errExceedsRemaining', { remaining: error.remaining })
+      return t('errExceedsRemaining', { count: error.remaining })
     case 'INVALID_COUNT':
       return t('errInvalidCount')
     case 'DRAW_IN_PROGRESS':
       return t('errInProgress')
+    case 'STATE_CHANGED':
+      return t('errStateChanged')
     default:
       return t('errDrawFailed')
   }

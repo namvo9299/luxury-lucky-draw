@@ -16,6 +16,7 @@ import {
 import { useT } from '@/i18n'
 import type { ExportKind } from '@/services/export'
 import { useEventStore } from '@/store/eventStore'
+import type { WinnerRecord } from '@/types'
 import { usePrizesSorted, useWinnersByPrize } from '@/store/selectors'
 import { formatDate, formatTime } from '@/utils/dates'
 import { errorMessage, exportResults } from './exportResults'
@@ -54,13 +55,19 @@ export function WinnersAdminMenu() {
   const t = useT('winners')
   const winners = useEventStore((s) => s.data.winners)
   const [open, setOpen] = useState<OpenDialog>(null)
-  const batch = lastBatch(winners)
+  // Fixed when the dialog opens: another window may draw while it is up.
+  const [batch, setBatch] = useState<WinnerRecord[]>([])
   const first = batch[0]
   const close = (next: boolean) => {
     if (!next) setOpen(null)
   }
 
   const undo = () => {
+    const current = lastBatch(useEventStore.getState().data.winners)[0]
+    if (current && current.batchId !== first?.batchId) {
+      toast.error(t('undoChanged'))
+      return
+    }
     const r = useEventStore.getState().undoLastBatch()
     if (r.ok) toast.success(t('undoDone'))
     else toast.error(t('nothingToUndo'))
@@ -81,7 +88,13 @@ export function WinnersAdminMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem disabled={winners.length === 0} onSelect={() => setOpen('undo')}>
+          <DropdownMenuItem
+            disabled={winners.length === 0}
+            onSelect={() => {
+              setBatch(lastBatch(winners))
+              setOpen('undo')
+            }}
+          >
             <Undo2 aria-hidden />
             {t('undoLast')}
           </DropdownMenuItem>

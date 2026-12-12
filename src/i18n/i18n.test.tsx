@@ -52,9 +52,25 @@ describe('i18n', () => {
     expect(translate('en', 'missingNs', 'x')).toBe('x')
   })
 
-  it('has every English key in Vietnamese', () => {
+  it('has every English key in Vietnamese (singular variants excepted)', () => {
     for (const ns of Object.keys(en) as (keyof typeof en)[]) {
-      expect(Object.keys(vi[ns]).sort()).toEqual(Object.keys(en[ns]).sort())
+      const keys = Object.keys(en[ns]).filter((k) => !k.endsWith('_one'))
+      expect(Object.keys(vi[ns]).sort()).toEqual(keys.sort())
+    }
+  })
+
+  it('uses the singular variant for a count of 1 where the language has one', () => {
+    expect(translate('en', 'winners', 'winnerCount', { count: 1 })).toBe('1 winner')
+    expect(translate('en', 'winners', 'winnerCount', { count: '1' })).toBe('1 winner')
+    expect(translate('en', 'winners', 'winnerCount', { count: 0 })).toBe('0 winners')
+    expect(translate('en', 'winners', 'winnerCount', { count: 21 })).toBe('21 winners')
+    expect(translate('vi', 'winners', 'winnerCount', { count: 1 })).toBe('1 người trúng')
+    expect(translate('en', 'prizes', 'remaining', { count: 1 })).toBe('1 remaining')
+  })
+
+  it('every singular variant belongs to a key', () => {
+    for (const table of Object.values(en)) {
+      for (const k of Object.keys(table)) if (k.endsWith('_one')) expect(table).toHaveProperty([k.slice(0, -4)])
     }
   })
 })

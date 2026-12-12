@@ -187,7 +187,7 @@ describe('ParticipantsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete Nguyễn Văn An' }))
     const confirm = await screen.findByRole('dialog', { name: 'Delete Nguyễn Văn An?' })
-    expect(within(confirm).getByText(/Their winner records are kept in the results history/)).toBeInTheDocument()
+    expect(within(confirm).getByText(/Their winner record is kept in the results history/)).toBeInTheDocument()
     await user.click(within(confirm).getByRole('button', { name: 'Delete participant' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

@@ -23,4 +23,10 @@ describe('toastStore', () => {
     toast.dismiss(id)
     expect(useToastStore.getState().toasts).toHaveLength(0)
   })
+
+  it('drops regular toasts before persistent ones when there are too many', () => {
+    toast.error('not saved', { persistent: true })
+    for (let i = 1; i <= 7; i++) toast.info(`info ${i}`)
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual(['not saved', 'info 4', 'info 5', 'info 6', 'info 7'])
+  })
 })

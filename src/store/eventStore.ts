@@ -6,10 +6,18 @@
 //    changes, so a burst of edits cannot postpone saving indefinitely).
 //  - Writes are serialized: never two saveState calls at once; while one runs, exactly
 //    one follow-up is queued and writes the latest data when it starts.
-//  - `draw` awaits the write before resolving (the reveal shows a stored result).
+//  - `draw` saves the result before it appears in `data` (the reveal shows a stored result).
 //  - Nothing is written before hydration, while unreadable stored data awaits the
 //    operator's decision (recoveryError), or when loading from storage failed (so a
 //    transient failure can never overwrite real data with an empty state).
+//
+// Several windows of one browser share the database:
+//  - Every save names the revision this window last loaded or saved. When another window
+//    saved since, nothing is written: the stored state is adopted, the local change is
+//    dropped and `conflictCount` goes up (the UI tells the user to repeat it).
+//  - After a save the other windows are told over a SyncChannel and adopt the stored state;
+//    the revision is also checked when a window becomes visible or focused. Adopting sets
+//    `lastSaved` with `data`, so it never schedules a write.
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 import { createEmptyState } from '@/constants'
 import {
@@ -18,6 +26,7 @@ import {
   appendAudit,
   commitDraw,
   cryptoRng,
+  mergeBatch,
   newEvent as newEventCmd,
   planDraw,
   removeParticipant as removeParticipantCmd,
@@ -38,9 +47,10 @@ import {
   type Rng,
 } from '@/services/draw'
 import { exportBackup as exportBackupFile, parseBackup, referencedImageIds, restoreBackup } from '@/services/storage/backup'
-import { createIdbStorage, StorageError, toStorageError, type StorageAdapter } from '@/services/storage/db'
+import { conflictError, createIdbStorage, StorageError, toStorageError, type StorageAdapter } from '@/services/storage/db'
 import { downscaleImage, validateImageFile, type ImageValidationError } from '@/services/storage/images'
 import { loadInitialState } from '@/services/storage/repository'
+import { createSyncChannel, type SyncChannel } from '@/services/storage/sync'
 import type {
   CommandError,
   DrawError,
@@ -57,11 +67,16 @@ import { nowIso } from '@/utils/dates'
 import { err, ok } from '@/utils/result'
 
 export const PERSIST_DEBOUNCE_MS = 150
+/** Unreferenced images younger than this may belong to an upload another window has not saved yet. */
+export const ORPHAN_IMAGE_AGE_MS = 60 * 60 * 1000
 
 /** Simplified result for actions whose new state the UI reads from the store anyway. */
 export type ActionResult<E = CommandError> = { ok: true } | { ok: false; error: E }
 
-export type DrawActionError = DrawError | { code: 'DRAW_IN_PROGRESS' }
+/** Another window changed the event first: the latest data was loaded and the change was not made. */
+export type StateChangedError = { code: 'STATE_CHANGED' }
+
+export type DrawActionError = DrawError | { code: 'DRAW_IN_PROGRESS' } | StateChangedError
 
 export type DrawActionResult =
   | {
@@ -77,6 +92,7 @@ export type ImageActionError =
   | ImageValidationError
   | { code: 'PRIZE_NOT_FOUND'; prizeId: ID }
   | { code: 'STORAGE_ERROR'; message: string }
+  | StateChangedError
 
 export interface EventStoreState {
   data: EventState
@@ -88,6 +104,10 @@ export interface EventStoreState {
   drawInFlight: boolean
   /** Last persistence failure (cleared by the next successful save). */
   lastSaveError?: string
+  /** How many times local changes were dropped because another window saved first. */
+  conflictCount: number
+  /** The state last adopted from another window; `data` is this object until a local change. */
+  adoptedData?: EventState
 }
 
 export interface EventStoreActions {
@@ -95,12 +115,13 @@ export interface EventStoreActions {
   hydrate(): Promise<void>
 
   // results
+  /** Saves the result, then shows it. All or nothing: fails with STATE_CHANGED when another window saved first. */
   draw(prizeId: ID, count: number): Promise<DrawActionResult>
   undoLastBatch(): ActionResult
   resetPrize(prizeId: ID): ActionResult
   resetAllResults(): ActionResult
   /** Starts a new event; deletes images no longer referenced. */
-  newEvent(opts: { keepParticipants: boolean }): Promise<ActionResult>
+  newEvent(opts: { keepParticipants: boolean }): Promise<ActionResult<StateChangedError>>
 
   // participants
   addParticipants(
@@ -115,7 +136,7 @@ export interface EventStoreActions {
   addPrize(input: PrizeInput): Result<{ prize: Prize }, CommandError>
   updatePrize(prizeId: ID, patch: PrizePatch): ActionResult
   /** Removes the prize and its winners, then deletes its image. */
-  removePrize(prizeId: ID): Promise<ActionResult>
+  removePrize(prizeId: ID): Promise<ActionResult<CommandError | StateChangedError>>
   reorderPrizes(orderedIds: readonly ID[]): ActionResult
   setPrizeEnabled(prizeId: ID, enabled: boolean): ActionResult
   setCurrentPrize(prizeId: ID | undefined): ActionResult
@@ -140,9 +161,14 @@ export interface EventStoreActions {
   // persistence
   /** Schedules a debounced write of the current data. */
   schedulePersist(): void
-  /** Writes the current data now; resolves after the transaction commits. Rejects with StorageError. */
+  /**
+   * Writes the current data now; resolves after the transaction commits. Rejects with
+   * StorageError (kind `conflict` when the change was dropped because another window saved first).
+   */
   flushPersist(): Promise<void>
-  /** Cancels timers (tests). */
+  /** Adopts the stored state if another window saved since this one last loaded or saved. */
+  syncFromStorage(): Promise<void>
+  /** Cancels timers and closes the sync channel (tests). */
   dispose(): void
 }
 
@@ -157,19 +183,27 @@ function toActionResult<E>(r: Result<unknown, E>): ActionResult<E> {
  * Builds an event store over a storage adapter. Tests inject an adapter on a fresh
  * fake-indexeddb database, a seeded rng and a fixed clock.
  */
-export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, clock: () => string = nowIso): EventStoreHook {
+export function createEventStore(
+  storage: StorageAdapter,
+  rng: Rng = cryptoRng,
+  clock: () => string = nowIso,
+  channel?: SyncChannel,
+): EventStoreHook {
   let hydratePromise: Promise<void> | null = null
   /** Why writes are refused (load failure); undefined when writes are allowed. */
   let persistBlocked: string | undefined
   /** Last data object known to be in storage (or loaded from it). */
   let lastSaved: EventState | undefined
+  /** Revision of the stored state this window last loaded or saved. */
+  let revision = 0
+  /** Counts whole replacements of `data` (adopted, imported or reset). */
+  let epoch = 0
+  let syncQueued: Promise<void> | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let inFlight: Promise<void> | null = null
   let followUp: Promise<void> | null = null
-  /** Exclusive storage operation (backup import, reset) that writes must wait for. */
+  /** Exclusive storage operation (draw, adoption, backup import, reset) that writes must wait for. */
   let exclusiveOp: Promise<void> | null = null
-  /** Image uploads in progress; the orphan sweep is skipped while > 0. */
-  let pendingUploads = 0
 
   const store = create<EventStore>()((set, get) => {
     // ------------------------------------------------------------ persistence
@@ -186,37 +220,83 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       }
     }
 
+    /** Why nothing may be written now; undefined when writes are allowed. */
+    function writeRefusal(): StorageError | undefined {
+      if (persistBlocked !== undefined) return new StorageError('unavailable', persistBlocked)
+      if (get().recoveryError !== undefined) {
+        return new StorageError('unknown', 'Saving is paused until the unreadable stored data is resolved.')
+      }
+      return undefined
+    }
+
+    /** Replaces `data` with what is stored. Unsaved local changes are dropped and reported. */
+    async function adoptStored(): Promise<void> {
+      const loaded = await loadInitialState(storage)
+      const dropped = get().data !== lastSaved
+      cancelTimer()
+      revision = loaded.revision
+      lastSaved = loaded.state
+      epoch++
+      set((s) => ({
+        data: loaded.state,
+        adoptedData: loaded.state,
+        recoveryError: loaded.recoveryError,
+        corruptRaw: loaded.corruptRaw,
+        lastSaveError: undefined,
+        conflictCount: s.conflictCount + (dropped ? 1 : 0),
+      }))
+    }
+
+    /** True when another window saved since this one last loaded or saved. */
+    async function isStale(): Promise<boolean> {
+      return persistBlocked === undefined && (await storage.loadRevision()) !== revision
+    }
+
+    /** Writes one snapshot. On a conflict the stored state is adopted before this throws. */
+    async function save(snapshot: EventState): Promise<void> {
+      try {
+        revision = await storage.saveState(snapshot, revision)
+      } catch (e) {
+        const error = toStorageError(e)
+        if (error.kind === 'conflict') {
+          try {
+            await adoptStored()
+          } catch (loadError) {
+            // Still stale: later saves conflict again, so nothing can be overwritten.
+            set({ lastSaveError: toStorageError(loadError).message })
+          }
+        } else {
+          set({ lastSaveError: error.message })
+        }
+        throw error
+      }
+      lastSaved = snapshot
+      channel?.post(revision)
+      if (get().lastSaveError !== undefined) set({ lastSaveError: undefined })
+    }
+
     function startWrite(): Promise<void> {
-      const snapshot = get().data
-      const p: Promise<void> = storage
-        .saveState(snapshot)
-        .then(
-          () => {
-            lastSaved = snapshot
-            if (get().lastSaveError !== undefined) set({ lastSaveError: undefined })
-          },
-          (e: unknown) => {
-            const se = toStorageError(e)
-            set({ lastSaveError: se.message })
-            throw se
-          },
-        )
-        .finally(() => {
-          if (inFlight === p) inFlight = null
-        })
+      const p: Promise<void> = save(get().data).finally(() => {
+        if (inFlight === p) inFlight = null
+      })
       inFlight = p
       return p
     }
 
-    function flushPersist(): Promise<void> {
+    async function flushPersist(): Promise<void> {
+      const before = get().conflictCount
+      await flushQueue()
+      // The change may have been dropped by an operation this call was queued behind.
+      if (get().conflictCount !== before) throw conflictError()
+    }
+
+    function flushQueue(): Promise<void> {
       cancelTimer()
-      if (exclusiveOp) return exclusiveOp.then(flushPersist, flushPersist)
+      if (exclusiveOp) return exclusiveOp.then(flushQueue)
       const s = get()
       if (!s.hydrated) return Promise.resolve()
-      if (persistBlocked !== undefined) return Promise.reject(new StorageError('unavailable', persistBlocked))
-      if (s.recoveryError !== undefined) {
-        return Promise.reject(new StorageError('unknown', 'Saving is paused until the unreadable stored data is resolved.'))
-      }
+      const refusal = writeRefusal()
+      if (refusal) return Promise.reject(refusal)
       if (inFlight) {
         if (!followUp) {
           followUp = inFlight
@@ -241,7 +321,7 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       }, PERSIST_DEBOUNCE_MS)
     }
 
-    /** Runs a storage operation that replaces stored data, after pending writes drain. */
+    /** Runs a storage operation alone, after pending writes drain. */
     async function exclusive<T>(fn: () => Promise<T>): Promise<T> {
       while (exclusiveOp) await exclusiveOp.catch(() => undefined)
       cancelTimer()
@@ -255,7 +335,22 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       } finally {
         exclusiveOp = null
         release()
+        // Changes made meanwhile, or before an operation that did not save or replace them.
+        if (get().data !== lastSaved) schedulePersist()
       }
+    }
+
+    function syncFromStorage(): Promise<void> {
+      if (!hydratePromise) return Promise.resolve() // nothing loaded yet: hydration reads the latest
+      syncQueued ??= hydratePromise
+        .then(() =>
+          exclusive(async () => {
+            syncQueued = null // a message arriving from here on needs a new check
+            if (await isStale()) await adoptStored()
+          }),
+        )
+        .catch(() => undefined) // checked again on the next message or focus, and by every save
+      return syncQueued
     }
 
     // ------------------------------------------------------------ helpers
@@ -273,29 +368,48 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       return { ok: true }
     }
 
-    /** After the current data is saved, deletes stored images it no longer references. */
-    async function sweepImages(): Promise<void> {
+    /**
+     * Deletes the given images unless the stored state or an unsaved local change uses them.
+     * `lastSaved` is the stored state only while the revision matches, so the adapter checks
+     * it in the deleting transaction: a stale window deletes nothing.
+     */
+    async function deleteUnusedImages(ids: readonly (ID | undefined)[]): Promise<void> {
       try {
-        await flushPersist()
-        if (pendingUploads > 0) return
-        const ids = await storage.listImageIds()
-        if (pendingUploads > 0) return
-        const keep = new Set(referencedImageIds(get().data))
-        for (const id of ids) if (!keep.has(id)) await storage.deleteImage(id)
+        await exclusive(async () => {
+          const used = new Set([...(lastSaved ? referencedImageIds(lastSaved) : []), ...referencedImageIds(get().data)])
+          const unused = ids.filter((id): id is ID => id !== undefined && !used.has(id))
+          if (unused.length > 0) await storage.deleteImages(unused, revision)
+        })
       } catch {
         // best effort: an orphan image only costs space
       }
     }
 
-    /** Deletes one image after the data no longer referencing it is saved. */
-    async function deleteReplacedImage(id: ID | undefined): Promise<void> {
-      if (!id) return
+    /**
+     * Saves the change just applied, then deletes the images it replaced. When another window
+     * saved first the change is gone: deletes the newly stored image instead and fails.
+     */
+    async function saveThenClean(
+      replaced: readonly (ID | undefined)[],
+      added?: ID,
+    ): Promise<{ ok: true } | { ok: false; error: StateChangedError }> {
       try {
         await flushPersist()
-        if (referencedImageIds(get().data).includes(id)) return
-        await storage.deleteImage(id)
+      } catch (e) {
+        if (toStorageError(e).kind !== 'conflict') return { ok: true } // reported via lastSaveError
+        await deleteUnusedImages([added])
+        return { ok: false, error: { code: 'STATE_CHANGED' } }
+      }
+      await deleteUnusedImages(replaced)
+      return { ok: true }
+    }
+
+    /** Images left behind by interrupted uploads. Recent ones may still be about to be saved. */
+    async function oldImageIds(): Promise<ID[]> {
+      try {
+        return await storage.listImageIds(new Date(Date.now() - ORPHAN_IMAGE_AGE_MS).toISOString())
       } catch {
-        // best effort
+        return []
       }
     }
 
@@ -310,12 +424,44 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       }
     }
 
-    async function discardImage(id: ID): Promise<void> {
+    /** Draw body; runs alone (see `exclusive`). `seen` is the epoch when the operator pressed Draw. */
+    async function drawExclusively(prizeId: ID, count: number, seen: number): Promise<DrawActionResult> {
+      const stateChanged: DrawActionResult = { ok: false, error: { code: 'STATE_CHANGED' } }
       try {
-        await storage.deleteImage(id)
+        if (await isStale()) await adoptStored()
       } catch {
-        // best effort
+        // Storage trouble: saving below reports it.
       }
+      // Never draw from data the operator had not seen when pressing Draw.
+      if (epoch !== seen) return stateChanged
+
+      const base = get().data
+      const plan = planDraw(base, prizeId, count, rng)
+      if (!plan.ok) return plan
+      const committed = commitDraw(base, plan.value, clock())
+      if (!committed.ok) return committed
+      const recorded = committed.value
+      const { batchId } = plan.value
+      const records = recorded.winners.filter((w) => w.batchId === batchId)
+
+      let persistError: string | undefined
+      try {
+        const refusal = writeRefusal()
+        if (refusal) throw refusal
+        await save(recorded)
+      } catch (e) {
+        const error = toStorageError(e)
+        if (error.kind === 'conflict') return stateChanged
+        persistError = error.message
+        if (get().lastSaveError === undefined) set({ lastSaveError: persistError })
+      }
+
+      // Only now does the batch enter `data`, under edits made here while it was being saved.
+      const edited = get().data
+      const merged = edited === base ? recorded : mergeBatch(edited, recorded, batchId)
+      if (merged) set({ data: merged })
+      else set((s) => ({ data: recorded, conflictCount: s.conflictCount + 1 }))
+      return persistError === undefined ? { ok: true, batchId, records } : { ok: true, batchId, records, persistError }
     }
 
     // ------------------------------------------------------------ store
@@ -324,13 +470,15 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       data: createEmptyState(),
       hydrated: false,
       drawInFlight: false,
+      conflictCount: 0,
 
       hydrate() {
         if (!hydratePromise) {
           hydratePromise = (async () => {
             try {
               const loaded = await loadInitialState(storage)
-              lastSaved = loaded.recoveryError === undefined ? loaded.state : undefined
+              revision = loaded.revision
+              lastSaved = loaded.state
               set({
                 data: loaded.state,
                 hydrated: true,
@@ -353,22 +501,9 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
         if (get().drawInFlight) return { ok: false, error: { code: 'DRAW_IN_PROGRESS' } }
         set({ drawInFlight: true })
         try {
-          const plan = planDraw(get().data, prizeId, count, rng)
-          if (!plan.ok) return plan
-          const committed = commitDraw(get().data, plan.value, clock())
-          if (!committed.ok) return committed
-          set({ data: committed.value })
-          const records = committed.value.winners.filter((w) => w.batchId === plan.value.batchId)
-          let persistError: string | undefined
-          try {
-            await flushPersist()
-          } catch (e) {
-            persistError = toStorageError(e).message
-            if (get().lastSaveError === undefined) set({ lastSaveError: persistError })
-          }
-          return persistError === undefined
-            ? { ok: true, batchId: plan.value.batchId, records }
-            : { ok: true, batchId: plan.value.batchId, records, persistError }
+          if (!get().hydrated) await get().hydrate()
+          const seen = epoch
+          return await exclusive(() => drawExclusively(prizeId, count, seen))
         } finally {
           set({ drawInFlight: false })
         }
@@ -379,9 +514,11 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       resetAllResults: () => applyState((s) => resetAllResultsCmd(s, clock())),
 
       async newEvent(opts) {
+        const replaced = referencedImageIds(get().data)
         applyState((s) => newEventCmd(s, opts, clock()))
-        await sweepImages()
-        return { ok: true }
+        const r = await saveThenClean(replaced)
+        if (r.ok) await deleteUnusedImages(await oldImageIds())
+        return r
       },
 
       // ---------------------------------------------------------- participants
@@ -414,8 +551,7 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
       async removePrize(prizeId) {
         const imageId = get().data.prizes.find((p) => p.id === prizeId)?.imageId
         const r = apply((s) => removePrizeCmd(s, prizeId, clock()))
-        if (r.ok) await deleteReplacedImage(imageId)
-        return r
+        return r.ok ? saveThenClean([imageId]) : r
       },
 
       reorderPrizes: (orderedIds) => apply((s) => reorderPrizesCmd(s, orderedIds)),
@@ -428,24 +564,17 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
         if (file === null) {
           const r = apply((s) => updatePrizeCmd(s, prizeId, { imageId: undefined }, clock()))
           if (!r.ok) return { ok: false, error: { code: 'PRIZE_NOT_FOUND', prizeId } }
-          await deleteReplacedImage(before.imageId)
-          return { ok: true }
+          return saveThenClean([before.imageId])
         }
-        pendingUploads++
-        try {
-          const stored = await storeImage(file)
-          if (!stored.ok) return stored
-          const current = get().data.prizes.find((p) => p.id === prizeId)
-          const r = apply((s) => updatePrizeCmd(s, prizeId, { imageId: stored.value }, clock()))
-          if (!r.ok || !current) {
-            await discardImage(stored.value)
-            return { ok: false, error: { code: 'PRIZE_NOT_FOUND', prizeId } }
-          }
-          await deleteReplacedImage(current.imageId)
-          return { ok: true }
-        } finally {
-          pendingUploads--
+        const stored = await storeImage(file)
+        if (!stored.ok) return stored
+        const current = get().data.prizes.find((p) => p.id === prizeId)
+        const r = apply((s) => updatePrizeCmd(s, prizeId, { imageId: stored.value }, clock()))
+        if (!r.ok || !current) {
+          await deleteUnusedImages([stored.value])
+          return { ok: false, error: { code: 'PRIZE_NOT_FOUND', prizeId } }
         }
+        return saveThenClean([current.imageId], stored.value)
       },
 
       // ---------------------------------------------------------- event & prefs
@@ -457,20 +586,13 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
         if (file === null) {
           const previous = get().data.event.logoImageId
           applyState((s) => updateEventInfoCmd(s, { logoImageId: undefined }))
-          await deleteReplacedImage(previous)
-          return { ok: true }
+          return saveThenClean([previous])
         }
-        pendingUploads++
-        try {
-          const stored = await storeImage(file)
-          if (!stored.ok) return stored
-          const previous = get().data.event.logoImageId
-          applyState((s) => updateEventInfoCmd(s, { logoImageId: stored.value }))
-          await deleteReplacedImage(previous)
-          return { ok: true }
-        } finally {
-          pendingUploads--
-        }
+        const stored = await storeImage(file)
+        if (!stored.ok) return stored
+        const previous = get().data.event.logoImageId
+        applyState((s) => updateEventInfoCmd(s, { logoImageId: stored.value }))
+        return saveThenClean([previous], stored.value)
       },
 
       getImage: (imageId) => storage.getImage(imageId),
@@ -497,9 +619,11 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
         )
         try {
           await exclusive(async () => {
-            await restoreBackup(storage, { state, images: parsed.value.images })
+            revision = await restoreBackup(storage, { state, images: parsed.value.images })
             lastSaved = state
             persistBlocked = undefined
+            epoch++
+            channel?.post(revision)
             set({ data: state, recoveryError: undefined, corruptRaw: undefined, lastSaveError: undefined })
           })
         } catch (e) {
@@ -510,10 +634,12 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
 
       async resetApplication() {
         await exclusive(async () => {
-          await storage.clearAll()
+          revision = await storage.clearAll()
           const fresh = createEmptyState()
           lastSaved = fresh // nothing stored ≡ empty state
           persistBlocked = undefined
+          epoch++
+          channel?.post(revision)
           set({ data: fresh, recoveryError: undefined, corruptRaw: undefined, lastSaveError: undefined })
         })
       },
@@ -522,9 +648,11 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
 
       schedulePersist,
       flushPersist,
+      syncFromStorage,
       dispose() {
         cancelTimer()
         unsubscribe()
+        channel?.close()
       },
     }
   })
@@ -533,29 +661,40 @@ export function createEventStore(storage: StorageAdapter, rng: Rng = cryptoRng, 
     if (s.data !== prev.data && s.data !== lastSaved) s.schedulePersist()
   })
 
+  channel?.listen((stored) => {
+    if (stored !== revision) void store.getState().syncFromStorage()
+  })
+
   return store
 }
 
-/** Best-effort flush when the page is hidden or unloaded (singleton only). */
-export function registerLifecycleFlush(store: EventStoreHook, target: Window = window): () => void {
+/**
+ * Best-effort flush when the page is hidden or unloaded, and a check for changes made in
+ * another window when it is shown or focused again (singleton only).
+ */
+export function registerLifecycle(store: EventStoreHook, target: Window = window): () => void {
   const flush = () => {
     store
       .getState()
       .flushPersist()
       .catch(() => undefined)
   }
+  const sync = () => void store.getState().syncFromStorage()
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') flush()
+    else sync()
   }
   target.addEventListener('pagehide', flush)
+  target.addEventListener('focus', sync)
   document.addEventListener('visibilitychange', onVisibility)
   return () => {
     target.removeEventListener('pagehide', flush)
+    target.removeEventListener('focus', sync)
     document.removeEventListener('visibilitychange', onVisibility)
   }
 }
 
 /** App-wide store over the `luckydraw` IndexedDB database. */
-export const useEventStore: EventStoreHook = createEventStore(createIdbStorage())
+export const useEventStore: EventStoreHook = createEventStore(createIdbStorage(), undefined, undefined, createSyncChannel())
 
-if (typeof window !== 'undefined') registerLifecycleFlush(useEventStore)
+if (typeof window !== 'undefined') registerLifecycle(useEventStore)

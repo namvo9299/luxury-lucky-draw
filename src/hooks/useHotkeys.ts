@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 export type HotkeyHandler = (e: KeyboardEvent) => void
 export type HotkeyMap = Record<string, HotkeyHandler>
@@ -27,7 +27,8 @@ function isDialogOpen(): boolean {
  */
 export function useHotkeys(map: HotkeyMap, enabled = true): void {
   const mapRef = useRef(map)
-  useEffect(() => {
+  // Layout effect: a key pressed right after an update must never reach the previous handlers.
+  useLayoutEffect(() => {
     mapRef.current = map
   })
 

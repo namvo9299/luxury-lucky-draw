@@ -1,4 +1,5 @@
 import { render, fireEvent, screen } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { useHotkeys } from './useHotkeys'
 
 function Harness({ onSpace, onF, enabled = true }: { onSpace: () => void; onF: () => void; enabled?: boolean }) {
@@ -18,6 +19,21 @@ describe('useHotkeys', () => {
     expect(onSpace).toHaveBeenCalledTimes(1)
     expect(onF).toHaveBeenCalledTimes(1)
     expect(notPrevented).toBe(false)
+  })
+
+  it('uses the new handler for a key pressed as soon as the update is on screen', () => {
+    const calls: string[] = []
+    function Probe({ label }: { label: string }) {
+      useHotkeys({ x: () => calls.push(label) })
+      // Runs after the DOM commit and before passive effects.
+      useLayoutEffect(() => {
+        if (label === 'new') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }))
+      }, [label])
+      return null
+    }
+    const { rerender } = render(<Probe label="old" />)
+    rerender(<Probe label="new" />)
+    expect(calls).toEqual(['new'])
   })
 
   it('ignores keys typed inside inputs', () => {

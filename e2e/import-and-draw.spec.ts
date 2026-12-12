@@ -51,7 +51,7 @@ test('import participants from Excel, set up prizes, draw, survive a reload', as
   // ---------------------------------------------------------------- reload
   await page.reload()
   await goTo(page, 'Winners')
-  await expect(page.getByText('5 winners · 1 batches')).toBeVisible()
+  await expect(page.getByText('5 winners · 1 batch')).toBeVisible()
   const winnersTable = page.getByRole('table')
   const rows = winnersTable.getByRole('row').filter({ has: page.getByRole('cell') })
   await expect(rows).toHaveCount(5)

@@ -1,3 +1,4 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/nav'
 
 export default {
@@ -11,4 +12,4 @@ export default {
   language: 'Ngôn ngữ',
   mainNavigation: 'Điều hướng chính',
   defaultEventName: 'Tiệc Tất Niên',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

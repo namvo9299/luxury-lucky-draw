@@ -31,7 +31,8 @@ export default {
   reasonPrizeDisabled: 'This prize is disabled',
   reasonPrizeComplete: 'All winners drawn for this prize',
   reasonNoEligible: 'No eligible participants remain',
-  reasonInsufficient: 'Only {available} eligible participants remain for {count} winners',
+  reasonInsufficient: 'Only {count} eligible participants remain for {winners} winners',
+  reasonInsufficient_one: 'Only {count} eligible participant remains for {winners} winners',
   drawAvailable: 'Draw {available} instead',
 
   // batch size
@@ -45,10 +46,14 @@ export default {
   errPrizeDisabled: 'This prize is disabled.',
   errPrizeComplete: 'All winners have already been drawn for this prize.',
   errNoEligible: 'No eligible participants remain for this prize.',
-  errInsufficient: 'Only {available} eligible participants remain.',
-  errExceedsRemaining: 'Only {remaining} winners remain for this prize.',
+  errInsufficient: 'Only {count} eligible participants remain.',
+  errInsufficient_one: 'Only {count} eligible participant remains.',
+  errExceedsRemaining: 'Only {count} winners remain for this prize.',
+  errExceedsRemaining_one: 'Only {count} winner remains for this prize.',
   errInvalidCount: 'The number of winners is not valid.',
   errInProgress: 'A draw is already in progress.',
+  errStateChanged:
+    'The event was changed in another window, so nothing was drawn. The latest data has been loaded; check it and draw again.',
   errDrawFailed: 'The draw could not be completed. No winner was recorded.',
   persistErrorToast: 'Winners were drawn but could not be saved: they are only in memory. Export a backup from Settings now.',
   saveErrorBanner: 'Saving failed: results are only kept in memory. Export a backup from Settings before closing this page.',

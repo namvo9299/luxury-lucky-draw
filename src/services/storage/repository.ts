@@ -6,6 +6,8 @@ import { migrate } from './migrations'
 
 export interface InitialLoad {
   state: EventState
+  /** Revision of the stored copy (see db.ts); the next save must name it. */
+  revision: number
   /** Set when stored data exists but could not be read; the stored copy is left untouched. */
   recoveryError?: string
   /** The unreadable stored value, so the UI can offer to download it. */
@@ -18,9 +20,9 @@ export interface InitialLoad {
  * Storage access errors (StorageError) propagate to the caller.
  */
 export async function loadInitialState(storage: StorageAdapter): Promise<InitialLoad> {
-  const raw = await storage.loadState()
-  if (raw === undefined || raw === null) return { state: createEmptyState() }
+  const { state: raw, revision } = await storage.loadState()
+  if (raw === undefined || raw === null) return { state: createEmptyState(), revision }
   const migrated = migrate(raw)
-  if (migrated.ok) return { state: migrated.value }
-  return { state: createEmptyState(), recoveryError: migrated.error, corruptRaw: raw }
+  if (migrated.ok) return { state: migrated.value, revision }
+  return { state: createEmptyState(), revision, recoveryError: migrated.error, corruptRaw: raw }
 }

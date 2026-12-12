@@ -165,7 +165,7 @@ export default function ParticipantsPage() {
               }}
             />
             <p className="ml-auto text-sm text-muted tabular-nums" aria-live="polite">
-              {t('resultCount', { count: sorted.length.toLocaleString(), total: participants.length.toLocaleString() })}
+              {t('resultCount', { shown: sorted.length.toLocaleString(), count: participants.length.toLocaleString() })}
             </p>
           </div>
 

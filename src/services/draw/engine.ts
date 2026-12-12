@@ -1,4 +1,5 @@
 // Draw engine (SPEC §6): planDraw selects, commitDraw re-validates and records.
+import { AUDIT_MAX_ENTRIES } from '@/constants'
 import type { DrawError, DrawPlan, EventState, ID, Participant, Prize, Result, WinnerRecord, WinnerSnapshot } from '@/types'
 import { newId } from '@/utils/ids'
 import { err, ok } from '@/utils/result'
@@ -77,4 +78,21 @@ export function commitDraw(state: EventState, plan: DrawPlan, now: string): Resu
   }
   const names = winners.map((p) => (p.employeeId ? `${p.fullName} (${p.employeeId})` : p.fullName)).join(', ')
   return ok(appendAudit(next, 'draw', `${prize.name}: ${records.length} winner(s) — ${names}`, now))
+}
+
+/**
+ * Puts a batch that is already recorded in `recorded` on top of `edited`: the same base
+ * state with other edits made while the batch was being saved. Undefined when those edits
+ * leave no room for the batch (its prize was removed, or its quantity lowered).
+ */
+export function mergeBatch(edited: EventState, recorded: EventState, batchId: ID): EventState | undefined {
+  const records = recorded.winners.filter((w) => w.batchId === batchId)
+  const prize = records[0] && findPrize(edited, records[0].prizeId)
+  if (!prize || countDrawn(edited, prize.id) + records.length > prize.quantity) return undefined
+  return {
+    ...edited,
+    winners: [...edited.winners, ...records],
+    nextSequence: Math.max(edited.nextSequence, recorded.nextSequence),
+    audit: [...edited.audit, ...recorded.audit.slice(-1)].slice(-AUDIT_MAX_ENTRIES),
+  }
 }

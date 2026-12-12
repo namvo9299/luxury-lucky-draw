@@ -121,7 +121,7 @@ function LogoField() {
     try {
       const r = await useEventStore.getState().setEventLogo(file)
       if (r.ok) toast.success(t('logoSaved'))
-      else setError(imageErrorMessage(t, r.error))
+      else if (r.error.code !== 'STATE_CHANGED') setError(imageErrorMessage(t, r.error)) // else: ConflictNotice
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
@@ -132,8 +132,8 @@ function LogoField() {
     setBusy(true)
     setError(undefined)
     try {
-      await useEventStore.getState().setEventLogo(null)
-      toast.success(t('logoRemoved'))
+      const r = await useEventStore.getState().setEventLogo(null)
+      if (r.ok) toast.success(t('logoRemoved'))
     } finally {
       setBusy(false)
     }

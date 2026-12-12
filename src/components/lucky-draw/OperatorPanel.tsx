@@ -6,7 +6,7 @@ import { Link } from '@/router'
 import { getEligibleParticipants, getPrizeProgress } from '@/services/draw'
 import { getSoundEngine } from '@/services/sound'
 import { useEventStore } from '@/store/eventStore'
-import { useCurrentPrize, usePrizeProgress, usePrizesSorted } from '@/store/selectors'
+import { usePrizeProgress, usePrizesSorted, useStagePrize } from '@/store/selectors'
 import type { Prefs, PrizeStatus, RevealSpeed } from '@/types'
 import { cn } from '@/utils/cn'
 import { BatchSizeControl } from './BatchSizeControl'
@@ -34,6 +34,7 @@ export function PrizeSelectorList() {
   const drawInFlight = useEventStore((s) => s.drawInFlight)
   const animating = useDrawUiStore((s) => s.animating)
   const prizes = usePrizesSorted()
+  const currentId = useStagePrize()?.id
   const locked = animating || drawInFlight
 
   const rows = useMemo(
@@ -54,7 +55,7 @@ export function PrizeSelectorList() {
       <CardContent>
         <ul className="flex flex-col divide-y divide-line border-y border-line" data-testid="prize-list">
           {rows.map(({ prize, progress, eligible }) => {
-            const current = prize.id === data.currentPrizeId
+            const current = prize.id === currentId
             const status = progress?.status ?? 'not-started'
             const dim = status === 'complete' || status === 'disabled'
             return (
@@ -109,7 +110,7 @@ export function PrizeSelectorList() {
 export function PresentationSettings() {
   const t = useT('draw')
   const prefs = useEventStore((s) => s.data.prefs)
-  const prize = useCurrentPrize()
+  const prize = useStagePrize()
   const progress = usePrizeProgress(prize?.id)
   const drawInFlight = useEventStore((s) => s.drawInFlight)
   const animating = useDrawUiStore((s) => s.animating)
@@ -177,7 +178,7 @@ export function LastBatchCard() {
   const winners = useEventStore((s) => s.data.winners)
   const drawInFlight = useEventStore((s) => s.drawInFlight)
   const animating = useDrawUiStore((s) => s.animating)
-  const prize = useCurrentPrize()
+  const prize = useStagePrize()
   const batch = useMemo(() => latestBatchOf(winners, prize?.id), [winners, prize?.id])
   const hidden = animating || drawInFlight
 

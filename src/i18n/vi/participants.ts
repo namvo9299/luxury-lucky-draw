@@ -1,3 +1,4 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/participants'
 
 export default {
@@ -18,7 +19,7 @@ export default {
   searchPlaceholder: 'Tìm theo họ tên, mã nhân viên hoặc email',
   departmentFilterLabel: 'Lọc theo phòng ban',
   allDepartments: 'Tất cả phòng ban',
-  resultCount: '{count} / {total} người tham gia',
+  resultCount: '{shown} / {count} người tham gia',
 
   // table
   tableLabel: 'Danh sách người tham gia',
@@ -149,4 +150,4 @@ export default {
   doneAdded: 'Đã thêm {count} người tham gia vào danh sách.',
   doneSkipped: '{count} dòng bị bỏ qua vì đã có trong danh sách.',
   importToast: 'Đã nhập {count} người tham gia.',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

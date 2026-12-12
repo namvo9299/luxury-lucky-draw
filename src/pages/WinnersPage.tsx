@@ -43,7 +43,7 @@ export default function WinnersPage() {
     <PageHeader
       eyebrow={t('eyebrow')}
       title={t('title')}
-      description={t('summary', { winners: winners.length, batches: countBatches(winners) })}
+      description={`${t('winnerCount', { count: winners.length })} · ${t('batchCount', { count: countBatches(winners) })}`}
       actions={
         <>
           <WinnersExportMenu />

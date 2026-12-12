@@ -102,15 +102,10 @@ export async function parseBackup(fileText: string): Promise<Result<ParsedBackup
 }
 
 /**
- * Replaces stored data with a parsed backup. Order keeps storage consistent if a step
- * fails: backup images are written first (with their original ids), then the state,
- * and only then are images that the backup does not contain deleted.
+ * Replaces all stored data (state and images, with their original ids) with a parsed
+ * backup, whatever another window saved meanwhile. One transaction: if it fails, the
+ * previous data is untouched. Resolves with the new revision.
  */
-export async function restoreBackup(storage: StorageAdapter, parsed: ParsedBackup): Promise<void> {
-  for (const { id, blob } of parsed.images) await storage.putImageWithId(id, blob)
-  await storage.saveState(parsed.state)
-  const keep = new Set(parsed.images.map((i) => i.id))
-  for (const id of await storage.listImageIds()) {
-    if (!keep.has(id)) await storage.deleteImage(id)
-  }
+export function restoreBackup(storage: StorageAdapter, parsed: ParsedBackup): Promise<number> {
+  return storage.replaceAll(parsed.state, parsed.images)
 }

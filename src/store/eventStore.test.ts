@@ -26,7 +26,7 @@ async function hydrated(dbName?: string, storage?: StorageAdapter) {
 
 /** Fresh adapter on the same database: what a page reload would read. */
 async function stored(dbName: string): Promise<unknown> {
-  return createIdbStorage(dbName).loadState()
+  return (await createIdbStorage(dbName).loadState()).state
 }
 
 function png(...values: number[]): File {
@@ -115,7 +115,8 @@ describe('eventStore draw', () => {
     let failSaves = false
     const flaky: StorageAdapter = {
       ...real,
-      saveState: (st) => (failSaves ? Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' })) : real.saveState(st)),
+      saveState: (st, revision) =>
+        failSaves ? Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' })) : real.saveState(st, revision),
     }
     const { s } = await hydrated(dbName, flaky)
     s().importParticipants([makeParticipant(1), makeParticipant(2)])
@@ -132,7 +133,7 @@ describe('eventStore draw', () => {
     failSaves = false
     await s().flushPersist()
     expect(s().lastSaveError).toBeUndefined()
-    expect(((await real.loadState()) as EventState).winners).toHaveLength(1)
+    expect(((await stored(dbName)) as EventState).winners).toHaveLength(1)
   })
 })
 
@@ -305,7 +306,7 @@ describe('eventStore recovery', () => {
   it('reports corrupt stored data and never overwrites it until resolved', async () => {
     const dbName = freshDb()
     const corrupt = { schemaVersion: 1, prizes: [{ id: 'x' }] }
-    await createIdbStorage(dbName).saveState(corrupt)
+    await createIdbStorage(dbName).saveState(corrupt, 0)
 
     const { s } = await hydrated(dbName)
     expect(s().recoveryError).toMatch(/prizes\[0\]/)
@@ -334,13 +335,13 @@ describe('eventStore save serialization', () => {
     let saves = 0
     const tracking: StorageAdapter = {
       ...real,
-      saveState: async (st) => {
+      saveState: async (st, revision) => {
         running++
         saves++
         maxRunning = Math.max(maxRunning, running)
         try {
           await new Promise((r) => setTimeout(r, 5))
-          await real.saveState(st)
+          return await real.saveState(st, revision)
         } finally {
           running--
         }
@@ -357,7 +358,7 @@ describe('eventStore save serialization', () => {
     await s().flushPersist()
     expect(maxRunning).toBe(1)
     expect(saves).toBeLessThan(10)
-    expect(await real.loadState()).toEqual(s().data)
+    expect(await stored(dbName)).toEqual(s().data)
     expect(s().data.event.name).toBe('Name 39')
   })
 })

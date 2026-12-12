@@ -61,6 +61,12 @@ describe('App', () => {
     expect(useEventStore.getState().data.prefs.lang).toBe('vi')
   })
 
+  it('tells the user when a change was dropped because another window saved first', async () => {
+    render(<App />)
+    act(() => useEventStore.setState((s) => ({ conflictCount: s.conflictCount + 1 })))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The event was changed in another window.')
+  })
+
   it('shows the event name from the store in the sidebar', () => {
     act(() => {
       useEventStore.getState().updateEventInfo({ name: 'Gala Night', subtitle: 'Year End 2026' })

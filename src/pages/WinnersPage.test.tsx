@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import WinnersPage from '@/pages/WinnersPage'
 import { filterWinners, DEFAULT_WINNER_FILTER, lastBatch } from '@/components/winners/filterWinners'
@@ -108,6 +108,19 @@ describe('WinnersPage', () => {
     expect(within(dialog).getByText('Still in the participant list')).toBeInTheDocument()
   })
 
+  it('refuses to undo a draw made in another window after the dialog opened', async () => {
+    seed()
+    const user = userEvent.setup()
+    renderWithI18n(<WinnersPage />)
+    await user.click(screen.getByRole('button', { name: 'Admin' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Undo last draw' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Undo the last draw?' })
+    act(() => setData({ participants: [an, binh, chau, dung], prizes: [grand, first], winners: [...winners, win(dung, first, 4, 'batch:cccc3333', '2026-12-12T12:20:00.000Z')], nextSequence: 5 }))
+    expect(dialog).toHaveTextContent('Nguyễn Văn An')
+    await user.click(within(dialog).getByRole('button', { name: 'Undo draw' }))
+    expect(useEventStore.getState().data.winners).toHaveLength(4)
+  })
+
   it('undoes the last batch after confirming', async () => {
     const user = userEvent.setup()
     seed()
@@ -115,7 +128,7 @@ describe('WinnersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Admin' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Undo last draw' }))
     const dialog = await screen.findByRole('dialog', { name: 'Undo the last draw?' })
-    expect(within(dialog).getByTestId('undo-batch-info')).toHaveTextContent('Grand Prize · 1 winner(s)')
+    expect(within(dialog).getByTestId('undo-batch-info')).toHaveTextContent('Grand Prize · 1 winner ·')
     expect(within(dialog).getByText('Nguyễn Văn An')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Undo draw' }))
     await waitFor(() => expect(useEventStore.getState().data.winners.map((w) => w.sequence)).toEqual([1, 2]))
@@ -146,10 +159,10 @@ describe('WinnersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Admin' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Reset a prize…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reset a prize' })
-    expect(within(dialog).getByText('1 winner(s) will be removed.')).toBeInTheDocument()
+    expect(within(dialog).getByText('1 winner will be removed.')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'First Prize' }))
-    expect(within(dialog).getByText('2 winner(s) will be removed.')).toBeInTheDocument()
+    expect(within(dialog).getByText('2 winners will be removed.')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Reset prize' }))
     expect(useEventStore.getState().data.winners.map((w) => w.prizeId)).toEqual([grand.id])
   })

@@ -1,5 +1,5 @@
-import { useEffect, type ComponentType } from 'react'
-import { Toaster } from '@/components/common'
+import { useEffect, useRef, type ComponentType } from 'react'
+import { Toaster, toast } from '@/components/common'
 import { AppLayout } from '@/components/layout'
 import { StorageRecoveryDialog } from '@/components/layout/StorageRecoveryDialog'
 import { I18nProvider, useT, type Lang } from '@/i18n'
@@ -29,6 +29,19 @@ function LoadingScreen() {
       <span aria-hidden className="size-6 animate-spin rounded-full border border-gold/25 border-t-gold" />
     </div>
   )
+}
+
+/** Tells the user when an unsaved change was dropped because another window saved first. */
+function ConflictNotice() {
+  const t = useT('common')
+  const conflictCount = useEventStore((s) => s.conflictCount)
+  const reported = useRef(conflictCount)
+  useEffect(() => {
+    if (conflictCount === reported.current) return
+    reported.current = conflictCount
+    toast.error(t('changedInOtherWindow'))
+  }, [conflictCount, t])
+  return null
 }
 
 export default function App() {
@@ -63,6 +76,7 @@ export default function App() {
         raw={corruptRaw}
         onStartFresh={() => useEventStore.getState().resetApplication()}
       />
+      <ConflictNotice />
       <Toaster />
     </I18nProvider>
   )

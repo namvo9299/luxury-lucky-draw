@@ -1,9 +1,11 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/winners'
 
 export default {
   title: 'Người trúng giải',
   eyebrow: 'Kết quả',
-  summary: '{winners} người trúng · {batches} lượt quay',
+  winnerCount: '{count} người trúng',
+  batchCount: '{count} lượt quay',
   exportMenu: 'Xuất file',
   exportAll: 'Tất cả người trúng giải',
   exportByPrize: 'Người trúng theo giải',
@@ -19,6 +21,7 @@ export default {
   undoBatchInfo: '{prize} · {count} người · {date} {time}',
   undoConfirm: 'Hoàn tác',
   undoDone: 'Đã hoàn tác lượt quay gần nhất',
+  undoChanged: 'Đã có lượt bốc thăm khác trong lúc hộp thoại này mở. Chưa hoàn tác gì. Hãy kiểm tra lượt mới nhất rồi thử lại.',
   nothingToUndo: 'Chưa có lượt quay nào để hoàn tác.',
   resetPrizeTitle: 'Đặt lại một giải',
   resetPrizeBody: 'Toàn bộ người trúng của giải đã chọn sẽ bị xoá. Sau đó có thể quay lại giải này.',
@@ -85,4 +88,4 @@ export default {
   emptyTitle: 'Chưa có người trúng giải',
   emptyBody: 'Người trúng giải sẽ xuất hiện ở đây ngay sau mỗi lượt quay.',
   emptyAction: 'Mở Quay số',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

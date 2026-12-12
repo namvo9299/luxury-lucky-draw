@@ -5,6 +5,7 @@ import {
   selectEligibleCount,
   selectPrizeProgress,
   selectPrizesSorted,
+  selectStagePrize,
   selectStats,
   selectWinnersByPrize,
 } from './selectors'
@@ -36,6 +37,16 @@ describe('selectors', () => {
     const s = sample()
     expect(selectCurrentPrize(s)).toBeUndefined()
     expect(selectCurrentPrize({ ...s, currentPrizeId: 'b' })?.id).toBe('b')
+  })
+
+  it('stage prize: the current one, else the first that can be drawn, else the first', () => {
+    const s = sample() // display order b (2 of 3 left), a (complete)
+    expect(selectStagePrize({ ...s, currentPrizeId: 'a' })?.id).toBe('a')
+    expect(selectStagePrize(s)?.id).toBe('b')
+    const reordered = { ...s, prizes: [{ ...s.prizes[0]!, order: 0 }, { ...s.prizes[1]!, order: 1 }] }
+    expect(selectStagePrize(reordered)?.id).toBe('b')
+    expect(selectStagePrize({ ...reordered, prizes: reordered.prizes.map((p) => ({ ...p, enabled: false })) })?.id).toBe('a')
+    expect(selectStagePrize({ ...s, prizes: [] })).toBeUndefined()
   })
 
   it('departments are distinct and sorted', () => {

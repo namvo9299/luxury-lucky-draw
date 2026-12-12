@@ -101,7 +101,7 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
     if (trimmed === '') next.name = t('nameRequired')
     const q = Number(quantity.trim())
     if (quantity.trim() === '' || !Number.isInteger(q) || q < 1) next.quantity = t('quantityInvalid', { min: minQuantity })
-    else if (q < drawn) next.quantity = t('quantityBelowDrawn', { drawn })
+    else if (q < drawn) next.quantity = t('quantityBelowDrawn', { count: drawn })
     setErrors((prev) => ({ ...next, image: prev.image }))
     return next.name || next.quantity ? undefined : { name: trimmed, quantity: q }
   }
@@ -141,7 +141,10 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
       setSaving(true)
       try {
         const r = await setPrizeImage(prizeId, image.kind === 'file' ? image.file : null)
-        if (!r.ok) toast.error(imageErrorMessage(t, r.error))
+        if (!r.ok) {
+          if (r.error.code === 'STATE_CHANGED') return onDone() // announced by ConflictNotice; nothing was saved
+          toast.error(imageErrorMessage(t, r.error))
+        }
       } finally {
         setSaving(false)
       }

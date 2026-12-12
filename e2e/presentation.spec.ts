@@ -41,7 +41,7 @@ test('presentation shortcuts: F fullscreen, M sound, Space draws; Space in a fie
   await page.keyboard.press('Space')
   await expect(search).toHaveValue('Nguyễn An ')
   await goTo(page, 'Winners')
-  await expect(page.getByText(/^1 winners · 1 batches/)).toBeVisible()
+  await expect(page.getByText(/^1 winner · 1 batch/)).toBeVisible()
 
   // Language switch EN → VI.
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'vi' }).click()

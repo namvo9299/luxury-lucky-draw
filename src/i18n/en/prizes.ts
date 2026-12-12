@@ -1,13 +1,14 @@
 export default {
   title: 'Prizes',
   // header
-  prizeCountOne: '{count} prize',
-  prizeCountOther: '{count} prizes',
-  slotCountOne: '{count} winner slot',
-  slotCountOther: '{count} winner slots',
+  prizeCount: '{count} prizes',
+  prizeCount_one: '{count} prize',
+  slotCount: '{count} winner slots',
+  slotCount_one: '{count} winner slot',
   addPrize: 'Add prize',
   loadSample: 'Load sample prizes',
   sampleLoaded: '{count} sample prizes added',
+  sampleLoaded_one: '{count} sample prize added',
   emptyTitle: 'No prizes yet',
   emptyBody: 'Add the prizes for the ceremony, or start from a sample set you can edit.',
   listLabel: 'Prizes in draw order',
@@ -45,7 +46,8 @@ export default {
   quantityMinDrawn:
     '{drawn} already drawn, so the quantity can’t be lower than that. Reset this prize’s results to lower it further.',
   quantityInvalid: 'Enter a whole number of at least {min}.',
-  quantityBelowDrawn: 'Quantity can’t be lower than the {drawn} winners already drawn.',
+  quantityBelowDrawn: 'Quantity can’t be lower than the {count} winners already drawn.',
+  quantityBelowDrawn_one: 'Quantity can’t be lower than the {count} winner already drawn.',
   valueFieldLabel: 'Value (optional)',
   valuePlaceholder: 'e.g. MacBook Pro 14"',
   eligibilityLabel: 'Who can win',
@@ -74,6 +76,7 @@ export default {
   deleteTitle: 'Delete {name}?',
   deleteBody: 'The prize will be removed from the list. This can’t be undone.',
   deleteBodyWinners: '{count} winner records for this prize will be deleted too. This can’t be undone.',
+  deleteBodyWinners_one: '{count} winner record for this prize will be deleted too. This can’t be undone.',
   deleteConfirm: 'Delete prize',
   deleted: '{name} deleted',
 } as const

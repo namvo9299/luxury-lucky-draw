@@ -14,8 +14,9 @@
 - eslint.config.js — ESLint flat config (TS, react-hooks, react-refresh)
 - playwright.config.ts — Playwright e2e config (chromium, dev server)
 - e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
+- e2e/multi-tab.spec.ts — several windows on one database: stale window cannot erase a winner, live update, simultaneous draws
 - src/main.tsx — React entry, mounts App
-- src/App.tsx — root: hydrates the store (ink loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, Toaster
+- src/App.tsx — root: hydrates the store (ink loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, ConflictNotice (toast when a change was dropped), Toaster
 - src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle persisted to store, event name from store)
 - src/router.tsx — in-house hash router: ROUTES, resolveRoute, useRoute, navigate, Link
 - src/router.test.tsx — resolveRoute tests
@@ -26,7 +27,7 @@
 - src/utils/dates.ts — formatDate (local yyyy-mm-dd), formatTime (local HH:mm:ss), nowIso
 - src/utils/result.ts — ok()/err() helpers for Result
 - src/utils/utils.test.ts — ids, strings, dates tests
-- src/tests/ — shared test utils (setup.ts: jest-dom, fake-indexeddb, crypto polyfill)
+- src/tests/ — shared test utils (setup.ts: jest-dom, fake-indexeddb, crypto polyfill, no BroadcastChannel)
 - src/tests/rng.ts — test RNGs: createSeededRng re-export, createScriptedSource/createScriptedRng
 - src/tests/excel.ts — Excel test helpers: workbookFromRows, writeBuffer, textBuffer, readBack
 - src/tests/fixtures.ts — domain fixtures: makeParticipant, makePrize, makeState, withWinners, pid, deepFreeze
@@ -39,13 +40,14 @@
 - src/services/draw/index.ts — barrel
 - src/services/draw/rng.ts — Rng, createRngFromSource (rejection sampling), cryptoRng, createSeededRng (non-crypto), pickDistinct + rng.test.ts
 - src/services/draw/eligibility.ts — getPrizeProgress, getEligibleParticipants (alias getEligible), explainIneligibility, findPrize, countDrawn + eligibility.test.ts
-- src/services/draw/engine.ts — planDraw, commitDraw (re-validating, idempotent on batchId) + engine.test.ts
+- src/services/draw/engine.ts — planDraw, commitDraw (re-validating, idempotent on batchId), mergeBatch + engine.test.ts
 - src/services/draw/commands.ts — undo/reset/newEvent, participant and prize mutations, event info, prefs + commands.test.ts
 - src/services/draw/audit.ts — appendAudit (capped at 1000 entries)
 - src/services/storage/ — IndexedDB, repository, migrations, backup, images
 - src/services/storage/migrations.ts — migrate(raw): Result<EventState,string> (guards, defaults, version chain) + migrations.test.ts
-- src/services/storage/db.ts — openDb (idb v1: kv, images stored as ArrayBuffer+mime), StorageAdapter, createIdbStorage(dbName), StorageError/toStorageError
-- src/services/storage/repository.ts — loadInitialState(storage): empty / migrated / {recoveryError, corruptRaw} without overwriting
+- src/services/storage/db.ts — openDb (idb v1: kv, images stored as ArrayBuffer+mime), StorageAdapter (revision compare-and-swap saves, replaceAll, clearAll), createIdbStorage(dbName), StorageError/toStorageError/conflictError
+- src/services/storage/sync.ts — SyncChannel, createSyncChannel (BroadcastChannel announcing saved revisions) + sync.test.ts
+- src/services/storage/repository.ts — loadInitialState(storage) with its revision: empty / migrated / {recoveryError, corruptRaw} without overwriting
 - src/services/storage/backup.ts — exportBackup, parseBackup, restoreBackup, referencedImageIds (backup JSON with base64 images)
 - src/services/storage/images.ts — validateImageFile (type, ≤5 MB), downscaleImage (createImageBitmap+canvas; passthrough when unavailable)
 - src/services/storage/storage.test.ts — adapter, repository, backup roundtrip, image validation tests
@@ -60,11 +62,12 @@
 - src/services/export/download.ts — downloadWorkbook, downloadBlob (DOM) + download.test.ts
 - src/services/sound/ — Web Audio sound engine
 - src/store/ — zustand store and persistence
-- src/store/eventStore.ts — createEventStore(storage, rng, clock): data + flags, command wrappers, draw lock, serialized debounced persistence, images, backup/reset; singleton useEventStore (IDB `luckydraw`) + pagehide/visibilitychange flush + eventStore.test.ts
-- src/store/selectors.ts — pure selectors (prizes sorted, progress, eligible count, current prize, departments, winners by prize, stats) and memoized use* hooks + selectors.test.ts
+- src/store/eventStore.ts — createEventStore(storage, rng, clock): data + flags, command wrappers, draw lock, serialized debounced persistence, conflict handling and sync between windows, images, backup/reset; singleton useEventStore (IDB `luckydraw`) + registerLifecycle (flush on hide, sync on show/focus) + eventStore.test.ts
+- src/store/eventStore.sync.test.ts — two stores on one database: conflicts, simultaneous draws, live sync, replacements, images
+- src/store/selectors.ts — pure selectors (prizes sorted, progress, eligible count, current prize, stage prize (current or default pick), departments, winners by prize, stats) and memoized use* hooks + selectors.test.ts
 - src/i18n/ — i18n provider, useT, en/ and vi/ namespaces
 - src/i18n/index.ts — public i18n exports
-- src/i18n/translate.ts — Lang type, dictionaries, interpolate, translate (fallback lang → EN → key)
+- src/i18n/translate.ts — Lang type, dictionaries, interpolate, translate (fallback lang → EN → key; `<key>_one` when count is 1), TranslationOf
 - src/i18n/context.ts — LangContext
 - src/i18n/I18nProvider.tsx — provider (sets <html lang>)
 - src/i18n/useT.ts — useT(ns), useLang()
@@ -87,7 +90,7 @@
 - src/components/common/DropdownMenu.tsx — Radix DropdownMenu styled wrappers
 - src/components/common/Dialog.tsx — Radix Dialog with motion fade/scale
 - src/components/common/ConfirmDialog.tsx — confirm dialog (tone, requireText gating, async onConfirm) + ConfirmDialog.test.tsx
-- src/components/common/toastStore.ts — zustand toast store and toast.success/error/info
+- src/components/common/toastStore.ts — zustand toast store and toast.success/error/info (max 5, persistent ones dropped last)
 - src/components/common/Toaster.tsx — bottom-right toast stack
 - src/components/common/Table.tsx — Table, THead, TBody, TR, TH, TD
 - src/components/common/Badge.tsx — Badge (gold/muted/success/danger)

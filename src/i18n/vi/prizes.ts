@@ -1,12 +1,11 @@
+import type { TranslationOf } from '../translate'
 import type en from '../en/prizes'
 
 export default {
   title: 'Giải thưởng',
   // header
-  prizeCountOne: '{count} giải thưởng',
-  prizeCountOther: '{count} giải thưởng',
-  slotCountOne: '{count} suất trúng thưởng',
-  slotCountOther: '{count} suất trúng thưởng',
+  prizeCount: '{count} giải thưởng',
+  slotCount: '{count} suất trúng thưởng',
   addPrize: 'Thêm giải thưởng',
   loadSample: 'Dùng giải thưởng mẫu',
   sampleLoaded: 'Đã thêm {count} giải thưởng mẫu',
@@ -47,7 +46,7 @@ export default {
   quantityMinDrawn:
     'Đã quay {drawn} người nên số lượng không thể thấp hơn. Hãy đặt lại kết quả của giải này nếu muốn giảm thêm.',
   quantityInvalid: 'Nhập số nguyên từ {min} trở lên.',
-  quantityBelowDrawn: 'Số lượng không thể thấp hơn {drawn} người đã trúng.',
+  quantityBelowDrawn: 'Số lượng không thể thấp hơn {count} người đã trúng.',
   valueFieldLabel: 'Giá trị (không bắt buộc)',
   valuePlaceholder: 'VD: MacBook Pro 14"',
   eligibilityLabel: 'Ai có thể trúng',
@@ -78,4 +77,4 @@ export default {
   deleteBodyWinners: '{count} kết quả trúng thưởng của giải này cũng sẽ bị xoá. Không thể hoàn tác.',
   deleteConfirm: 'Xoá giải thưởng',
   deleted: 'Đã xoá {name}',
-} satisfies Record<keyof typeof en, string>
+} satisfies TranslationOf<typeof en>

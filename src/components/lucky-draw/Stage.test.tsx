@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
-import { useEventStore } from '@/store/eventStore'
+import { createIdbStorage } from '@/services/storage/db'
+import { createEventStore, useEventStore } from '@/store/eventStore'
+import { useToastStore } from '@/components/common'
 import { makeParticipant } from '@/tests/fixtures'
 import type { WinnerRecord } from '@/types'
 import { useDrawUiStore } from './drawUiStore'
@@ -16,7 +18,7 @@ vi.mock('@/store/eventStore', async (importOriginal) => {
   return {
     ...mod,
     useEventStore: mod.createEventStore(
-      createIdbStorage(`test-${crypto.randomUUID()}`),
+      createIdbStorage('stage-test'),
       createSeededRng(1),
       () => fixed,
     ),
@@ -40,6 +42,20 @@ async function seed(opts: { participants?: number; quantity?: number; eligibilit
     store().setCurrentPrize(prizeId)
   })
   return prizeId
+}
+
+/** Another window on the same database; after its changes are saved, sync() brings them here. */
+async function otherWindow() {
+  await act(() => store().flushPersist())
+  const other = createEventStore(createIdbStorage('stage-test'))
+  await other.getState().hydrate()
+  return {
+    other: () => other.getState(),
+    sync: async () => {
+      await other.getState().flushPersist()
+      await act(() => store().syncFromStorage())
+    },
+  }
 }
 
 function stage() {
@@ -217,3 +233,92 @@ describe('Stage draw flow', () => {
   })
 })
 
+describe('Stage with another window open', () => {
+  it('shows a batch drawn elsewhere in its final state, over the welcome view, without animation', async () => {
+    const prizeId = await seed()
+    act(() => {
+      store().updateEventInfo({ showWelcome: true, welcomeMessage: 'Welcome, everyone' })
+    })
+    render(<Stage presentation />)
+    expect(screen.getByText('Welcome, everyone')).toBeInTheDocument()
+
+    const { other, sync } = await otherWindow()
+    const phases = new Set<string | null>()
+    const observer = new MutationObserver(() => phases.add(stage().getAttribute('data-phase')))
+    observer.observe(stage(), { attributes: true, attributeFilter: ['data-phase'] })
+    const r = await other().draw(prizeId, 2)
+    if (!r.ok) throw new Error(r.error.code)
+    await sync()
+    await settle()
+    observer.disconnect()
+    expect([...phases]).toEqual(['summary'])
+    expect(screen.queryByText('Welcome, everyone')).not.toBeInTheDocument()
+    const summary = screen.getByTestId('batch-summary')
+    for (const w of r.records) expect(within(summary).getByText(w.snapshot.fullName)).toBeInTheDocument()
+  })
+
+  it('finishes a running reveal on its own prize when another window selects a different one', async () => {
+    await seed()
+    let second = ''
+    act(() => {
+      const r = store().addPrize({ name: 'Second Prize', quantity: 2, eligibility: 'allow-previous' })
+      if (r.ok) second = r.value.prize.id
+    })
+    const { other, sync } = await otherWindow()
+    const drawSpy = vi.spyOn(store(), 'draw')
+    render(<Stage presentation />)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(drawButton())
+    const result = (await act(async () => drawSpy.mock.results[0]?.value)) as { ok: true; records: WinnerRecord[] }
+    expect(stage()).toHaveAttribute('data-phase', 'spinning')
+
+    await other().syncFromStorage()
+    other().setCurrentPrize(second)
+    await sync()
+    expect(store().data.currentPrizeId).toBe(second)
+    expect(stage()).toHaveAttribute('data-phase', 'spinning')
+    expect(screen.getByTestId('stage-prize')).toHaveTextContent('Grand Prize')
+
+    act(() => vi.advanceTimersByTime(4500))
+    expect(stage()).toHaveAttribute('data-phase', 'revealing')
+    await settle()
+    expect(screen.getByTestId('winner-name')).toHaveTextContent(result.records[0]!.snapshot.fullName)
+    act(() => vi.advanceTimersByTime(1400))
+    expect(screen.getByTestId('stage-prize')).toHaveTextContent('Second Prize')
+    expect(store().data.winners).toHaveLength(1)
+  })
+
+  it('a draw refused because of another window is explained and not animated', async () => {
+    const prizeId = await seed({ quantity: 1 })
+    const { other } = await otherWindow()
+    render(<Stage presentation={false} />)
+    const r = await other().draw(prizeId, 1)
+    if (!r.ok) throw new Error(r.error.code)
+    const drawSpy = vi.spyOn(store(), 'draw')
+    fireEvent.click(drawButton())
+    const result = await act(async () => drawSpy.mock.results[0]?.value as unknown)
+    expect(result).toEqual({ ok: false, error: { code: 'STATE_CHANGED' } })
+    expect(useToastStore.getState().toasts.at(-1)?.message).toMatch(/changed in another window, so nothing was drawn/)
+    expect(stage()).toHaveAttribute('data-phase', 'confirmed')
+    await settle()
+    expect(screen.getByTestId('winner-name')).toHaveTextContent(r.records[0]!.snapshot.fullName)
+  })
+
+  it('only shows its prize pick for data of another window instead of saving it', async () => {
+    const prizeId = await seed()
+    render(<Stage presentation />)
+    const { other, sync } = await otherWindow()
+    other().setCurrentPrize(undefined)
+    await sync()
+    expect(store().data.currentPrizeId).toBeUndefined()
+    expect(store().data).toBe(store().adoptedData)
+    expect(screen.getByTestId('stage-prize')).toHaveTextContent('Grand Prize')
+
+    // Drawing makes the pick the current prize.
+    const drawSpy = vi.spyOn(store(), 'draw')
+    fireEvent.click(drawButton())
+    await act(async () => drawSpy.mock.results[0]?.value as unknown)
+    expect(store().data.currentPrizeId).toBe(prizeId)
+    expect(store().data.winners).toHaveLength(1)
+  })
+})

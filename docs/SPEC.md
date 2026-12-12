@@ -61,12 +61,20 @@ Deleting a participant who has wins keeps their winner records (snapshot). Delet
 - `pickDistinct(ids, k, rng)`: partial Fisher–Yates on a copy → k distinct ids.
 - `planDraw(state, prizeId, count, rng) → Result<DrawPlan, DrawError>`; `DrawPlan { batchId, prizeId, participantIds }`; errors `PRIZE_NOT_FOUND | PRIZE_DISABLED | PRIZE_COMPLETE | INVALID_COUNT | EXCEEDS_REMAINING | NO_ELIGIBLE | INSUFFICIENT_ELIGIBLE {available}`.
 - `commitDraw(state, plan, now) → Result<EventState, DrawError>`: re-validates (eligibility, remaining, distinct), appends `WinnerRecord`s with `sequence = nextSequence++`, audit entry; if `batchId` already present in winners → returns state unchanged (idempotent).
+- `mergeBatch(edited, recorded, batchId) → EventState | undefined`: puts an already recorded batch on top of edits made in the same window while it was being saved; undefined when they leave no room for it.
 - `undoLastBatch`, `resetPrize`, `resetAllResults`, `newEvent({keepParticipants})` — pure, audited.
 
 ## 7. Store & persistence
 - Zustand store holds `EventState` + UI flags (`hydrated`, `drawInFlight`). Every mutating action goes through services, then persists.
-- IndexedDB db `luckydraw` v1: store `kv` (key `state` → EventState JSON) and `images` (id → Blob + mime). Write-through: draw commits are **awaited** before reveal; other writes debounced ≤150 ms and flushed on `pagehide`/`visibilitychange`.
-- Draw flow: lock (`drawInFlight`) → planDraw → commitDraw → await persist → unlock → UI reveals. Animation only reveals the stored result; refresh after commit shows winners as confirmed.
+- IndexedDB db `luckydraw` v1: store `kv` (key `state` → EventState JSON, key `revision` → save counter, missing = 0) and `images` (id → bytes + mime + createdAt). Write-through: draw commits are **awaited** before reveal; other writes debounced ≤150 ms and flushed on `pagehide`/`visibilitychange`.
+- Draw flow: lock (`drawInFlight`) → check the stored revision → planDraw → commitDraw → await persist → put the result in `data` → unlock → UI reveals. Animation only reveals the stored result; refresh after commit shows winners as confirmed.
+- **Several windows of one browser** share the database:
+  - Compare-and-swap: a save names the revision its window last loaded or saved. One readwrite transaction compares it with the stored one; if they differ nothing is written and `StorageError` kind `conflict` is thrown, otherwise state + `revision + 1` are written. Backup import and reset/"Start fresh" overwrite whatever is stored but also advance the revision (it never goes back), so stale windows conflict.
+  - Conflict: the stored state is adopted, the unsaved local change is dropped (never merged or forced), `conflictCount` goes up and `ConflictNotice` (App) shows a toast. Actions that wait for their save (`newEvent`, `removePrize`, image changes) return `STATE_CHANGED`.
+  - Live sync: after each write the new revision is posted on a `BroadcastChannel` (`storage/sync.ts`); the other windows reload the state and adopt it. The revision is also checked on `focus` and when the page becomes visible (missed message, no BroadcastChannel). Adopting never writes or posts, and never touches `drawInFlight`. A remote change also drops an unsaved local one, with the same toast.
+  - Draw: refused with `STATE_CHANGED` if the stored data changed since the operator pressed Draw or before the result was saved; nothing is recorded or animated. Other save failures keep the result in memory and return `persistError`.
+  - Images are deleted in a transaction that checks the revision, so a stale window deletes nothing. The orphan cleanup of a new event spares images younger than 1 hour (possibly an upload another window has not saved yet).
+  - Stage: a batch from another window appears directly in its confirmed/summary state. A running reveal keeps its own prize and records until it ends. When no prize is current, the stage saves its pick only for local data (`adoptedData` marks adopted data).
 - `migrations.ts`: `CURRENT_SCHEMA_VERSION = 1`, `migrate(raw: unknown): EventState` validates shape and upgrades.
 - Backup: JSON `{format:'luckydraw-backup', schemaVersion, exportedAt, state, images:{id:{mime, base64}}}`; import validates + migrates, replaces state after confirm.
 - Persistence disclaimer (Settings + README): browser storage is per-browser/per-device, can be cleared, not a centralized or secure multi-user database; export backups.
@@ -90,7 +98,7 @@ Motion: 200–300 ms ease-out for UI; `prefers-reduced-motion` disables particle
 Space = draw (stage only), F = fullscreen toggle, Esc = exit fullscreen (browser default) / close overlays, M = toggle sound. Ignored when target is input/textarea/select/contenteditable or a dialog is open.
 
 ## 11. i18n
-`I18nProvider` + `useT(ns)` returning `t(key, vars?)`. Dictionaries in `src/i18n/en/<ns>.ts` and `src/i18n/vi/<ns>.ts`, typed so VI must have every EN key. Namespaces: common, nav, dashboard, participants, prizes, draw, winners, settings. Language stored in `prefs.lang`. Participant data is never translated.
+`I18nProvider` + `useT(ns)` returning `t(key, vars?)`. Dictionaries in `src/i18n/en/<ns>.ts` and `src/i18n/vi/<ns>.ts`, typed so VI must have every EN key. Namespaces: common, nav, dashboard, participants, prizes, draw, winners, settings. An optional `<key>_one` entry (English only) is used when the `count` variable is 1. Language stored in `prefs.lang`. Participant data is never translated.
 
 ## 12. MVP definition of done
 The 15 acceptance criteria in the original request; `npm run typecheck && npm run lint && npm test && npm run test:e2e && npm run build` green; no console errors in a manual run.

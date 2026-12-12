@@ -60,7 +60,7 @@ export default {
   importTitle: 'Replace all data with this backup?',
   importBody: 'Everything currently in this browser — participants, prizes, winners, images and settings — will be replaced by the contents of {file}. Export a backup first if you may need the current data.',
   importConfirm: 'Replace data',
-  importDone: 'Backup restored: {participants} participants, {prizes} prizes, {winners} winners',
+  importDone: 'Backup restored. Participants: {participants}, prizes: {prizes}, winners: {winners}.',
   importNotJson: 'This file is not a valid backup (it is not JSON).',
   importNotBackup: 'This file is not a Lucky Draw backup.',
   importFailed: 'The backup could not be imported: {message}',

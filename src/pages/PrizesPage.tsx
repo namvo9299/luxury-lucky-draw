@@ -113,7 +113,8 @@ export default function PrizesPage() {
     if (!deleting) return
     const r = await removePrize(deleting.id)
     if (!r.ok) {
-      toast.error(commandErrorMessage(t, r.error))
+      // STATE_CHANGED is announced for the whole app (ConflictNotice).
+      if (r.error.code !== 'STATE_CHANGED') toast.error(commandErrorMessage(t, r.error))
       throw new Error(r.error.code)
     }
     toast.success(t('deleted', { name: deleting.name }))
@@ -135,10 +136,7 @@ export default function PrizesPage() {
       <PageHeader
         eyebrow={tc('appName')}
         title={t('title')}
-        description={`${t(prizes.length === 1 ? 'prizeCountOne' : 'prizeCountOther', { count: prizes.length })} · ${t(
-          slots === 1 ? 'slotCountOne' : 'slotCountOther',
-          { count: slots },
-        )}`}
+        description={`${t('prizeCount', { count: prizes.length })} · ${t('slotCount', { count: slots })}`}
         actions={
           <>
             {prizes.length === 0 && sampleButton}

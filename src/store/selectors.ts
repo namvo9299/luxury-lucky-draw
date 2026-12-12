@@ -38,6 +38,14 @@ export function selectCurrentPrize(s: Pick<EventState, 'prizes' | 'currentPrizeI
   return s.currentPrizeId === undefined ? undefined : s.prizes.find((p) => p.id === s.currentPrizeId)
 }
 
+/** The current prize, or the one the stage starts with when none is chosen: the first that can still be drawn. */
+export function selectStagePrize(s: EventState): Prize | undefined {
+  const current = selectCurrentPrize(s)
+  if (current) return current
+  const prizes = selectPrizesSorted(s)
+  return prizes.find((p) => p.enabled && (getPrizeProgress(s, p.id)?.remaining ?? 0) > 0) ?? prizes[0]
+}
+
 /** Distinct non-empty departments, sorted. */
 export function selectDepartments(s: Pick<EventState, 'participants'>): string[] {
   const set = new Set<string>()
@@ -102,6 +110,10 @@ export function useEligibleCount(prizeId: ID | undefined): number {
 export function useCurrentPrize(): Prize | undefined {
   // Returns an element of the stored array, so the identity is stable.
   return useEventStore((s) => selectCurrentPrize(s.data))
+}
+
+export function useStagePrize(): Prize | undefined {
+  return useEventStore((s) => selectStagePrize(s.data))
 }
 
 export function useDepartments(): string[] {

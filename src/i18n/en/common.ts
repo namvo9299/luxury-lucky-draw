@@ -23,6 +23,8 @@ export default {
   typeToConfirm: 'Type {text} to confirm',
   comingSoonTitle: 'Coming soon',
   comingSoonBody: 'This section is being prepared for the ceremony.',
+  changedInOtherWindow:
+    'The event was changed in another window. The latest data has been loaded; please repeat your last change.',
   storageRecoveryTitle: 'Saved data could not be read',
   storageRecoveryBody:
     'The data stored in this browser is damaged or was made by a newer version of the app. It has not been changed. Download it to keep a copy, then start fresh or restore a backup from Settings.',

@@ -6,10 +6,10 @@ import { useFullscreen } from '@/hooks/useFullscreen'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { useImageUrl } from '@/hooks/useImageUrl'
 import { useT } from '@/i18n'
-import { getEligibleParticipants, getPrizeProgress } from '@/services/draw'
+import { getEligibleParticipants } from '@/services/draw'
 import { getSoundEngine } from '@/services/sound'
 import { useEventStore } from '@/store/eventStore'
-import { useCurrentPrize, useEligibleCount, usePrizeProgress, usePrizesSorted } from '@/store/selectors'
+import { useCurrentPrize, useEligibleCount, usePrizeProgress, usePrizesSorted, useStagePrize } from '@/store/selectors'
 import type { WinnerRecord } from '@/types'
 import { cn } from '@/utils/cn'
 import { BatchSizeControl } from './BatchSizeControl'
@@ -97,10 +97,11 @@ export function Stage({ presentation, className }: StageProps) {
   const prefs = useEventStore((s) => s.data.prefs)
   const winners = useEventStore((s) => s.data.winners)
   const drawInFlight = useEventStore((s) => s.drawInFlight)
+  /** The shown data came from another window (no local change since). */
+  const adopted = useEventStore((s) => s.data === s.adoptedData)
   const prizes = usePrizesSorted()
-  const prize = useCurrentPrize()
-  const progress = usePrizeProgress(prize?.id)
-  const eligible = useEligibleCount(prize?.id)
+  const currentPrize = useCurrentPrize()
+  const stagePrize = useStagePrize()
 
   const batchSize = useDrawUiStore((s) => s.batchSize)
   const setBatchSize = useDrawUiStore((s) => s.setBatchSize)
@@ -112,6 +113,11 @@ export function Stage({ presentation, className }: StageProps) {
   const seq = useDrawSequence({ revealSpeed: prefs.revealSpeed, reducedMotion: reduced })
   const { start: startSequence, skip: skipSequence, animating } = seq
   const { phase, index, runId, skipped, records: seqRecords } = seq.state
+
+  // A running reveal keeps its own prize on screen even if another window selects a different one.
+  const prize = (animating ? prizes.find((p) => p.id === seqRecords[0]?.prizeId) : undefined) ?? stagePrize
+  const progress = usePrizeProgress(prize?.id)
+  const eligible = useEligibleCount(prize?.id)
 
   const [filler, setFiller] = useState<string[]>([])
   /** End-state records shown while a draw is being committed (hides the new result until the spin). */
@@ -152,13 +158,22 @@ export function Stage({ presentation, className }: StageProps) {
   }, [animating, setAnimating])
   useEffect(() => () => setAnimating(false), [setAnimating])
 
-  // Pick a prize when none is selected (or the selected one was deleted).
+  // Pick a prize when none is selected (or the selected one was deleted). For data adopted from
+  // another window the pick is only shown: saving it could conflict with that window's next edit.
   useEffect(() => {
-    if (prize || prizes.length === 0) return
-    const data = useEventStore.getState().data
-    const pick = prizes.find((p) => p.enabled && (getPrizeProgress(data, p.id)?.remaining ?? 0) > 0) ?? prizes[0]
-    if (pick) useEventStore.getState().setCurrentPrize(pick.id)
-  }, [prize, prizes])
+    if (currentPrize || !stagePrize) return
+    const s = useEventStore.getState()
+    if (s.data !== s.adoptedData) s.setCurrentPrize(stagePrize.id)
+  }, [currentPrize, stagePrize])
+
+  // A batch drawn in another window is shown even when the welcome view is still up here.
+  const winnersRef = useRef(winners)
+  useEffect(() => {
+    const previous = winnersRef.current
+    winnersRef.current = winners
+    const last = winners.at(-1)
+    if (adopted && last && !previous.some((w) => w.id === last.id)) dismissWelcome()
+  }, [adopted, winners, dismissWelcome])
 
   // Sound follows the sequence.
   const prevRef = useRef({ phase: 'idle' as DrawPhase, index: 0, runId: 0 })
@@ -197,6 +212,7 @@ export function Stage({ presentation, className }: StageProps) {
       const store = useEventStore.getState()
       // Pre-draw snapshot of the eligible pool: decorative roulette filler only.
       const names = sampleFillerNames(getEligibleParticipants(store.data, prize.id).map((p) => p.fullName))
+      if (!currentPrize) store.setCurrentPrize(prize.id)
       const result = await store.draw(prize.id, count)
       if (!result.ok) {
         toast.error(drawErrorMessage(t, result.error))

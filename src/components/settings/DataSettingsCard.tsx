@@ -191,7 +191,8 @@ function NewEventBody({ onOpenChange }: { onOpenChange: (open: boolean) => void 
     if (gated || busy) return
     setBusy(true)
     try {
-      await useEventStore.getState().newEvent({ keepParticipants: keep })
+      const r = await useEventStore.getState().newEvent({ keepParticipants: keep })
+      if (!r.ok) return // another window saved first (ConflictNotice); the dialog stays open to repeat
       toast.success(t('newEventDone'))
       onOpenChange(false)
     } finally {

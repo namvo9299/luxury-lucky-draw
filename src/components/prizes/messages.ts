@@ -1,7 +1,7 @@
 // Translates store/command errors of the prizes page into user-facing messages.
 import type { TFunction } from '@/i18n'
 import type { ImageValidationError } from '@/services/storage/images'
-import type { ImageActionError } from '@/store/eventStore'
+import type { ImageActionError, StateChangedError } from '@/store/eventStore'
 import type { CommandError } from '@/types'
 
 export function commandErrorMessage(t: TFunction<'prizes'>, error: CommandError): string {
@@ -11,7 +11,7 @@ export function commandErrorMessage(t: TFunction<'prizes'>, error: CommandError)
     case 'INVALID_QUANTITY':
       return t('quantityInvalid', { min: 1 })
     case 'QUANTITY_BELOW_DRAWN':
-      return t('quantityBelowDrawn', { drawn: error.drawn })
+      return t('quantityBelowDrawn', { count: error.drawn })
     case 'PRIZE_NOT_FOUND':
       return t('prizeNotFound')
     default:
@@ -19,7 +19,10 @@ export function commandErrorMessage(t: TFunction<'prizes'>, error: CommandError)
   }
 }
 
-export function imageErrorMessage(t: TFunction<'prizes'>, error: ImageActionError | ImageValidationError): string {
+export function imageErrorMessage(
+  t: TFunction<'prizes'>,
+  error: Exclude<ImageActionError, StateChangedError> | ImageValidationError,
+): string {
   switch (error.code) {
     case 'UNSUPPORTED_TYPE':
       return t('imageTypeError')
