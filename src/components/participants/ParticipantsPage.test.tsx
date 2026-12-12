@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import ParticipantsPage from '@/pages/ParticipantsPage'
 import { useEventStore } from '@/store/eventStore'
 import type { WinnerRecord } from '@/types'
-import { person, polyfillRadix, resetStore, seed } from './testUtils'
+import { person, resetStore, seed } from './testUtils'
 
 const PEOPLE = [
   person('E001', 'Nguyễn Văn An', 'IT', 'an@example.com'),
@@ -22,7 +22,6 @@ function names(): string[] {
 }
 
 describe('ParticipantsPage', () => {
-  beforeAll(polyfillRadix)
   beforeEach(resetStore)
 
   it('shows the empty state with import and template actions', () => {

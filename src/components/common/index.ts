@@ -16,7 +16,7 @@ export {
 export { Dialog, type DialogProps } from './Dialog'
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog'
 export { Toaster } from './Toaster'
-export { toast, useToastStore, type ToastTone, type ToastItem } from './toastStore'
+export { toast, useToastStore, type ToastTone, type ToastItem, type ToastOptions } from './toastStore'
 export { Table, THead, TBody, TR, TH, TD, type TableProps } from './Table'
 export { Badge, type BadgeProps, type BadgeVariant } from './Badge'
 export { EmptyState, type EmptyStateProps } from './EmptyState'

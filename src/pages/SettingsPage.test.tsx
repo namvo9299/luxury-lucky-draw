@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SettingsPage from '@/pages/SettingsPage'
 import { loadDemoEvent } from '@/components/dashboard/loadDemo'
-import { polyfillDom, renderWithI18n, resetStore } from '@/components/winners/testUtils'
+import { renderWithI18n, resetStore } from '@/components/winners/testUtils'
 import * as exportsModule from '@/services/export'
 import { useEventStore } from '@/store/eventStore'
 
@@ -10,8 +10,6 @@ vi.mock('@/services/export', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/export')>()
   return { ...actual, downloadBlob: vi.fn(), downloadWorkbook: vi.fn() }
 })
-
-polyfillDom()
 
 const state = () => useEventStore.getState().data
 

@@ -3,15 +3,6 @@ import { act } from '@testing-library/react'
 import { useEventStore } from '@/store/eventStore'
 import type { Participant, WinnerRecord } from '@/types'
 
-/** Radix Select needs pointer-capture and scrollIntoView, which jsdom lacks. */
-export function polyfillRadix(): void {
-  const proto = Element.prototype as unknown as Record<string, unknown>
-  proto.hasPointerCapture ??= () => false
-  proto.setPointerCapture ??= () => {}
-  proto.releasePointerCapture ??= () => {}
-  proto.scrollIntoView ??= () => {}
-}
-
 /** The page uses the singleton store (fake-indexeddb): start each test empty. */
 export async function resetStore(): Promise<void> {
   await act(async () => {

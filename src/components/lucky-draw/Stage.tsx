@@ -202,7 +202,7 @@ export function Stage({ presentation, className }: StageProps) {
         toast.error(drawErrorMessage(t, result.error))
         return
       }
-      if (result.persistError !== undefined) toast.error(t('persistErrorToast'))
+      if (result.persistError !== undefined) toast.error(t('persistErrorToast'), { persistent: true })
       dismissWelcome()
       setFiller(names)
       startSequence(result.records)

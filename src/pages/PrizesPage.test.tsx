@@ -7,15 +7,6 @@ import { selectPrizesSorted } from '@/store/selectors'
 import { makeParticipant } from '@/tests/fixtures'
 import type { PrizeInput } from '@/services/draw'
 
-// Radix Switch inside a <form> measures itself with ResizeObserver, which jsdom lacks.
-if (typeof globalThis.ResizeObserver === 'undefined') {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-}
-
 const store = () => useEventStore.getState()
 
 function seedPrize(input: Partial<PrizeInput> & { name: string }) {

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import WinnersPage from '@/pages/WinnersPage'
 import { filterWinners, DEFAULT_WINNER_FILTER, lastBatch } from '@/components/winners/filterWinners'
-import { P, polyfillDom, prize, renderWithI18n, resetStore, setData, win } from '@/components/winners/testUtils'
+import { P, prize, renderWithI18n, resetStore, setData, win } from '@/components/winners/testUtils'
 import * as exportsModule from '@/services/export'
 import { useEventStore } from '@/store/eventStore'
 
@@ -16,8 +16,6 @@ vi.mock('@/services/export', async (importOriginal) => {
     downloadWorkbook: vi.fn(),
   }
 })
-
-polyfillDom()
 
 const an = P(1, 'Nguyễn Văn An', 'IT')
 const binh = P(2, 'Trần Thị Bình', 'HR')

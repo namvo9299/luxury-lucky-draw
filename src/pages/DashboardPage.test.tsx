@@ -2,11 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import DashboardPage from '@/pages/DashboardPage'
 import { DEMO_EVENT_NAME, loadDemoEvent } from '@/components/dashboard/loadDemo'
-import { polyfillDom, renderWithI18n, resetStore } from '@/components/winners/testUtils'
+import { renderWithI18n, resetStore } from '@/components/winners/testUtils'
 import { useEventStore } from '@/store/eventStore'
 import { selectPrizesSorted } from '@/store/selectors'
-
-polyfillDom()
 
 function statValue(label: string): string {
   const el = screen.getByText(label, { selector: 'p' })

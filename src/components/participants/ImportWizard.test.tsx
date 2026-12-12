@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import ParticipantsPage from '@/pages/ParticipantsPage'
 import { useEventStore } from '@/store/eventStore'
 import { workbookFromRows, writeBuffer } from '@/tests/excel'
-import { person, polyfillRadix, resetStore, seed } from './testUtils'
+import { person, resetStore, seed } from './testUtils'
 
 function xlsxFile(sheets: Record<string, unknown[][]>, name = 'guests.xlsx'): File {
   return new File([writeBuffer(workbookFromRows(sheets))], name, {
@@ -16,7 +16,6 @@ function tile(key: string): HTMLElement {
 }
 
 describe('ImportWizard', () => {
-  beforeAll(polyfillRadix)
   beforeEach(resetStore)
 
   it('imports a workbook end-to-end: upload → auto-mapping → review stats → confirm', async () => {

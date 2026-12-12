@@ -19,3 +19,17 @@ if (!g.crypto) {
     })
   }
 }
+
+// Radix primitives (Select, Switch, Slider, DropdownMenu) use APIs jsdom lacks.
+const elementProto = Element.prototype as unknown as Record<string, unknown>
+elementProto.hasPointerCapture ??= () => false
+elementProto.setPointerCapture ??= () => {}
+elementProto.releasePointerCapture ??= () => {}
+elementProto.scrollIntoView ??= () => {}
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}

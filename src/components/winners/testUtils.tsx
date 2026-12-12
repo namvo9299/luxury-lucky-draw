@@ -6,22 +6,6 @@ import { I18nProvider } from '@/i18n'
 import { useEventStore } from '@/store/eventStore'
 import type { EventState, Participant, Prize, WinnerRecord } from '@/types'
 
-/** Radix Select/Switch/Dropdown need APIs jsdom lacks. */
-export function polyfillDom(): void {
-  const proto = Element.prototype as unknown as Record<string, unknown>
-  proto.hasPointerCapture ??= () => false
-  proto.setPointerCapture ??= () => {}
-  proto.releasePointerCapture ??= () => {}
-  proto.scrollIntoView ??= () => {}
-  if (typeof globalThis.ResizeObserver === 'undefined') {
-    globalThis.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  }
-}
-
 /** Pages use the singleton store (fake-indexeddb): start each test empty. */
 export async function resetStore(): Promise<void> {
   await act(async () => {
