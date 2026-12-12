@@ -18,7 +18,7 @@ A local-only lucky draw web app for corporate events: import the guest list from
 
 ## Requirements
 
-- Node.js ≥ 20
+- Node.js 22
 - A recent Chromium-based browser, Firefox or Safari
 
 ## Install
@@ -37,7 +37,36 @@ npm run build     # type-check and build into dist/
 npm run preview   # serve the production build locally
 ```
 
-`dist/` is a fully static site. The app uses hash routing (`#/participants`, `#/stage`, ...) and a relative base path, so you can deploy `dist/` to any static host or sub-folder (GitHub Pages, Netlify, an S3 bucket, an intranet web server) or open it from a local web server on the event laptop. No server-side rewrites are needed.
+`dist/` is a fully static site. Serve it from a local web server on the event laptop, or put it online as described below.
+
+## Deploy
+
+The repository is ready for [Vercel](https://vercel.com) (`vercel.json`). From this folder:
+
+```bash
+npx vercel login           # once
+npx vercel deploy --prod   # first deploy and every update
+```
+
+Share the production address, `https://<project>.vercel.app`. Do not share the per-deployment URL that is also printed: it can ask visitors for a Vercel login.
+
+To check the deployed site, run the end-to-end tests against it:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://<project>.vercel.app npm run test:e2e
+```
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'https://<project>.vercel.app'; npm run test:e2e; Remove-Item Env:PLAYWRIGHT_BASE_URL
+```
+
+Good to know:
+
+- **Every visitor gets their own empty copy.** The link shares the app, not the data: participants and winners are not shared between people or devices.
+- **Data entered on localhost does not carry over** to the public address. Move it with **Settings → Data → Export backup**, then **Import backup** on the public address.
+- Vercel's free Hobby plan is meant for non-commercial use.
+
+Any other static host works too: run `npm run build` and upload `dist/`. The app uses hash routing (`#/participants`, `#/stage`, ...) and a relative base path, so it also runs from a sub-folder and needs no server-side rewrites.
 
 ## Tests
 

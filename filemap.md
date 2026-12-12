@@ -5,6 +5,7 @@
 - docs/PLAN.md — task list and status
 - filemap.md — this index
 - package.json — npm manifest, scripts, dependencies
+- vercel.json — Vercel deployment config (build, output folder, asset caching)
 - index.html — Vite HTML entry
 - public/favicon.svg — gold star favicon
 - vite.config.ts — Vite + Tailwind + React plugins, `@` alias, Vitest config
@@ -12,7 +13,7 @@
 - tsconfig.app.json — TS config for src (strict, `@/*` alias)
 - tsconfig.node.json — TS config for config files and e2e
 - eslint.config.js — ESLint flat config (TS, react-hooks, react-refresh)
-- playwright.config.ts — Playwright e2e config (chromium, dev server)
+- playwright.config.ts — Playwright e2e config (chromium, dev server; optional PLAYWRIGHT_BASE_URL and PLAYWRIGHT_CHANNEL)
 - e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
 - e2e/multi-tab.spec.ts — several windows on one database: stale window cannot erase a winner, live update, simultaneous draws
 - src/main.tsx — React entry, mounts App
