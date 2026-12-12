@@ -41,7 +41,7 @@ npm run preview   # serve the production build locally
 
 ## Deploy
 
-The repository is ready for [Vercel](https://vercel.com) (`vercel.json`). From this folder:
+Live at **https://luxury-lucky-draw.vercel.app**, hosted on [Vercel](https://vercel.com) (`vercel.json`). To publish an update, run this from the project folder:
 
 ```bash
 npx vercel login           # once
