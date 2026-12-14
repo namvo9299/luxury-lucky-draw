@@ -237,6 +237,32 @@ describe('draws in two windows', () => {
     expect((await b.s().draw('grand', 1)).ok).toBe(true)
   })
 
+  it('refuses a draw from outdated data even when storage then fails to load and save', async () => {
+    const dbName = await seededDb()
+    const a = await openWindow(dbName)
+    let failing = false
+    const broken = () => Promise.reject(new Error('io'))
+    const b = await openWindow(dbName, {
+      wrap: (real) => ({
+        ...real,
+        loadState: () => (failing ? broken() : real.loadState()),
+        saveState: (state, revision) => (failing ? broken() : real.saveState(state, revision)),
+      }),
+    })
+    expect((await a.s().draw('grand', 1)).ok).toBe(true)
+    failing = true
+    expect(await b.s().draw('grand', 1)).toEqual({ ok: false, error: { code: 'STATE_CHANGED' } })
+    expect(b.s().data.winners).toEqual([])
+    expect(b.s().lastSaveError).toMatch(/io/)
+    expect(b.s().drawInFlight).toBe(false)
+
+    // Once storage works again the window catches up.
+    failing = false
+    await b.s().syncFromStorage()
+    expect(b.s().data).toEqual(await storedState(dbName))
+    expect(b.s().lastSaveError).toBeUndefined()
+  })
+
   it('keeps edits made in the same window while the result is being saved', async () => {
     const dbName = await seededDb()
     const edit = () => {

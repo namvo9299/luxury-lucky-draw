@@ -427,10 +427,19 @@ export function createEventStore(
     /** Draw body; runs alone (see `exclusive`). `seen` is the epoch when the operator pressed Draw. */
     async function drawExclusively(prizeId: ID, count: number, seen: number): Promise<DrawActionResult> {
       const stateChanged: DrawActionResult = { ok: false, error: { code: 'STATE_CHANGED' } }
+      let stale = false
       try {
-        if (await isStale()) await adoptStored()
+        stale = await isStale()
       } catch {
         // Storage trouble: saving below reports it.
+      }
+      if (stale) {
+        try {
+          await adoptStored()
+        } catch (loadError) {
+          set({ lastSaveError: toStorageError(loadError).message })
+        }
+        return stateChanged // also when loading failed: `data` is known to be outdated
       }
       // Never draw from data the operator had not seen when pressing Draw.
       if (epoch !== seen) return stateChanged
