@@ -1,6 +1,7 @@
-import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Check, FileSpreadsheet, Upload } from 'lucide-react'
-import { Badge, Button, Dialog, Select, Stat, Table, TBody, TD, TH, THead, TR, toast } from '@/components/common'
+import { Badge, Button, Dialog, DialogActions, Select, Stat, Table, TBody, TD, TH, THead, TR, toast } from '@/components/common'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useT, type TFunction } from '@/i18n'
 import {
   autoMap,
@@ -44,6 +45,8 @@ const FIELD_LABEL = {
 
 const PREVIEW_ROWS = 8
 const MAX_ISSUES_SHOWN = 200
+/** Width at which `Dialog` turns into a bottom sheet. */
+const PHONE_QUERY = '(max-width: 639.98px)'
 const NOT_MAPPED = '__none__'
 
 type WizardError = { code: ImportErrorCode | 'ALL_SHEETS_EMPTY'; maxBytes?: number }
@@ -79,7 +82,7 @@ export function ImportWizard({ open, onOpenChange }: ImportWizardProps) {
       title={t('importTitle')}
       description={t('importDescription')}
       size="lg"
-      className="max-h-[92vh] max-w-5xl overflow-y-auto"
+      className="max-w-5xl"
     >
       <WizardBody onClose={() => onOpenChange(false)} />
     </Dialog>
@@ -101,6 +104,12 @@ function WizardBody({ onClose }: { onClose: () => void }) {
   const [result, setResult] = useState<{ added: number; skipped: number } | null>(null)
 
   const sheet = sheets[sheetIndex]
+
+  // Every step starts at its top, whatever the previous one was scrolled to.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (step !== 'upload') bodyRef.current?.scrollIntoView?.({ block: 'start' })
+  }, [step])
 
   const goToMap = (index: number, list: readonly SheetData[] = sheets) => {
     const s = list[index]
@@ -163,12 +172,12 @@ function WizardBody({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={bodyRef} className="space-y-5 sm:space-y-6">
       <StepIndicator current={step} />
       {fileName && step !== 'upload' ? (
         <p className="flex items-center gap-2 text-xs text-muted">
-          <FileSpreadsheet aria-hidden className="size-3.5 text-gold" />
-          {t('fileLabel', { name: fileName })}
+          <FileSpreadsheet aria-hidden className="size-3.5 shrink-0 text-primary" />
+          <span className="min-w-0 wrap-anywhere">{t('fileLabel', { name: fileName })}</span>
         </p>
       ) : null}
 
@@ -203,21 +212,21 @@ function WizardBody({ onClose }: { onClose: () => void }) {
 
       {step === 'done' && result && (
         <div className="space-y-6">
-          <div className="flex items-start gap-4 rounded-sm border border-gold/30 p-5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold text-gold">
+          <div className="flex items-start gap-4 rounded-card border border-primary/30 p-4 sm:p-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary text-primary">
               <Check aria-hidden className="size-5" />
             </span>
             <div>
-              <h3 className="font-display text-2xl font-semibold text-champagne">{t('doneTitle')}</h3>
+              <h3 className="font-display text-2xl font-semibold text-fg">{t('doneTitle')}</h3>
               <p className="mt-1 text-sm text-fg">{t('doneAdded', { count: result.added })}</p>
               {result.skipped > 0 ? <p className="mt-1 text-sm text-muted">{t('doneSkipped', { count: result.skipped })}</p> : null}
             </div>
           </div>
-          <div className="flex justify-end">
+          <DialogActions>
             <Button variant="solid" onClick={onClose}>
               {tc('close')}
             </Button>
-          </div>
+          </DialogActions>
         </div>
       )}
     </div>
@@ -226,7 +235,25 @@ function WizardBody({ onClose }: { onClose: () => void }) {
 
 function StepIndicator({ current }: { current: Step }) {
   const t = useT('participants')
+  const phone = useMediaQuery(PHONE_QUERY)
   const currentIndex = STEPS.indexOf(current)
+  if (phone) {
+    return (
+      <div>
+        <p className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="font-medium text-fg">{t(STEP_LABEL[current])}</span>
+          <span className="text-xs text-muted tabular-nums">
+            {t('stepProgress', { step: currentIndex + 1, total: STEPS.length })}
+          </span>
+        </p>
+        <div aria-hidden className="mt-2 flex gap-1">
+          {STEPS.map((s, i) => (
+            <span key={s} className={cn('h-1 flex-1 rounded-full', i <= currentIndex ? 'bg-primary' : 'bg-surface-2')} />
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
     <ol aria-label={t('stepsLabel')} className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs">
       {STEPS.map((s, i) => {
@@ -236,14 +263,14 @@ function StepIndicator({ current }: { current: Step }) {
             <span
               className={cn(
                 'flex size-6 items-center justify-center rounded-full border tabular-nums',
-                state === 'current' && 'border-gold text-gold',
-                state === 'done' && 'border-gold/50 bg-gold/10 text-gold',
+                state === 'current' && 'border-primary text-primary',
+                state === 'done' && 'border-primary/40 bg-primary/10 text-primary-strong',
                 state === 'todo' && 'border-line text-muted',
               )}
             >
               {state === 'done' ? <Check aria-hidden className="size-3" /> : i + 1}
             </span>
-            <span className={cn(state === 'current' ? 'text-champagne' : 'text-muted')}>{t(STEP_LABEL[s])}</span>
+            <span className={cn(state === 'current' ? 'text-fg' : 'text-muted')}>{t(STEP_LABEL[s])}</span>
             {i < STEPS.length - 1 ? <span aria-hidden className="mx-1 h-px w-6 bg-line" /> : null}
           </li>
         )
@@ -254,6 +281,7 @@ function StepIndicator({ current }: { current: Step }) {
 
 function UploadStep({ busy, error, onFile }: { busy: boolean; error: WizardError | null; onFile: (file: File) => void }) {
   const t = useT('participants')
+  const touch = useMediaQuery('(pointer: coarse)')
   const [dragging, setDragging] = useState(false)
 
   const onDrop = (e: DragEvent) => {
@@ -273,16 +301,17 @@ function UploadStep({ busy, error, onFile }: { busy: boolean; error: WizardError
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center rounded-sm border border-dashed px-6 py-14 text-center transition-colors duration-200',
-          dragging ? 'border-gold/60 bg-gold/[0.04]' : 'border-gold/30 hover:border-gold/60',
+          'relative flex cursor-pointer flex-col items-center justify-center rounded-card border border-dashed px-6 py-10 text-center transition-colors duration-200 sm:py-14 phone-landscape:py-6',
+          'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
+          dragging ? 'border-primary/60 bg-primary/5' : 'border-primary/30 hover:border-primary/60',
           busy && 'pointer-events-none opacity-60',
         )}
       >
-        <span className="mb-4 flex size-14 items-center justify-center rounded-full border border-gold/50 text-gold">
+        <span className="mb-4 flex size-14 items-center justify-center rounded-full border border-primary/50 text-primary">
           <Upload aria-hidden className="size-6 stroke-[1.25]" />
         </span>
-        <span className="font-display text-xl font-semibold text-champagne">{busy ? t('reading') : t('dropTitle')}</span>
-        <span className="mt-2 text-sm text-muted">{t('dropBody')}</span>
+        <span className="font-display text-xl font-semibold text-fg">{busy ? t('reading') : touch ? t('tapTitle') : t('dropTitle')}</span>
+        <span className="mt-2 text-sm text-muted">{touch ? t('tapBody') : t('dropBody')}</span>
         <input
           type="file"
           accept=".xlsx,.xls,.csv"
@@ -297,7 +326,7 @@ function UploadStep({ busy, error, onFile }: { busy: boolean; error: WizardError
         />
       </label>
       {error ? (
-        <p role="alert" className="rounded-sm border border-danger/40 bg-danger/[0.06] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-control border border-danger/40 bg-danger/[0.06] px-3 py-2 text-sm text-danger">
           {errorMessage(t, error)}
         </p>
       ) : null}
@@ -305,19 +334,16 @@ function UploadStep({ busy, error, onFile }: { busy: boolean; error: WizardError
   )
 }
 
-function StepActions({ onBack, children }: { onBack?: () => void; children?: ReactNode }) {
+/** Back and forward buttons; must be the last child of its step, which ends the dialog body. */
+function StepActions({ onBack, children }: { onBack: () => void; children: ReactNode }) {
   const tc = useT('common')
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
-      {onBack ? (
-        <Button variant="ghost" onClick={onBack}>
-          {tc('back')}
-        </Button>
-      ) : (
-        <span />
-      )}
-      <div className="flex items-center gap-3">{children}</div>
-    </div>
+    <DialogActions className="sm:justify-between sm:border-t sm:border-line sm:pt-4">
+      <Button variant="ghost" onClick={onBack}>
+        {tc('back')}
+      </Button>
+      {children}
+    </DialogActions>
   )
 }
 
@@ -352,12 +378,12 @@ function SheetStep({
               disabled={!usable}
               onClick={() => onSelect(i)}
               className={cn(
-                'flex items-center justify-between gap-3 rounded-sm border px-4 py-3 text-left text-sm transition-colors duration-200',
-                active ? 'border-gold text-champagne' : 'border-line text-fg hover:border-gold/40',
+                'flex items-center justify-between gap-3 rounded-control border px-4 py-3 text-left text-sm transition-colors duration-200',
+                active ? 'border-primary bg-primary/5 text-primary-strong' : 'border-line text-fg hover:border-primary/40',
                 'disabled:cursor-not-allowed disabled:opacity-40',
               )}
             >
-              <span className="truncate">{s.name}</span>
+              <span className="min-w-0 wrap-anywhere">{s.name}</span>
               {usable ? (
                 <span className="shrink-0 text-xs text-muted tabular-nums">{t('sheetRows', { count: s.rows.length })}</span>
               ) : (
@@ -368,7 +394,7 @@ function SheetStep({
         })}
       </div>
       <StepActions onBack={onBack}>
-        <Button onClick={onNext} disabled={!sheets[selected] || !isUsableSheet(sheets[selected])}>
+        <Button variant="solid" onClick={onNext} disabled={!sheets[selected] || !isUsableSheet(sheets[selected])}>
           {tc('next')}
         </Button>
       </StepActions>
@@ -423,7 +449,7 @@ function MapStep({
             <div key={f}>
               <p className="mb-1.5 text-xs font-medium text-muted">
                 {label}
-                {f === 'fullName' ? <span className="text-gold"> *</span> : null}
+                {f === 'fullName' ? <span className="text-primary"> *</span> : null}
               </p>
               <Select
                 aria-label={t('mapColumnFor', { field: label })}
@@ -438,15 +464,15 @@ function MapStep({
 
       <div>
         <p className="mb-2 text-xs text-muted">{t('previewTitle', { count: Math.min(PREVIEW_ROWS, sheet.rows.length) })}</p>
-        <Table containerClassName="max-h-80 rounded-sm border border-line">
+        <Table containerClassName="rounded-card border border-line sm:max-h-80">
           <THead>
             <TR>
               {sheet.headers.map((h, i) => {
                 const field = fieldByCol.get(i)
                 return (
-                  <TH key={i} className={cn('normal-case tracking-normal', field ? 'text-gold' : 'text-muted')}>
+                  <TH key={i} className={field ? 'text-primary' : 'text-muted'}>
                     <span className="block">{h}</span>
-                    <span className="block text-[10px] uppercase tracking-[0.2em] opacity-70">
+                    <span className="block text-[11px]">
                       {field ? t(FIELD_LABEL[field]) : t('extraColumnTag')}
                     </span>
                   </TH>
@@ -467,7 +493,7 @@ function MapStep({
           </TBody>
         </Table>
         {extraColumns.length > 0 ? (
-          <p className="mt-2 text-xs text-muted">{t('extraColumnsNote', { columns: extraColumns.join(', ') })}</p>
+          <p className="mt-2 text-xs wrap-anywhere text-muted">{t('extraColumnsNote', { columns: extraColumns.join(', ') })}</p>
         ) : null}
       </div>
 
@@ -477,11 +503,38 @@ function MapStep({
         </p>
       ) : null}
       <StepActions onBack={onBack}>
-        <Button onClick={onNext} disabled={mapping.fullName === null}>
+        <Button variant="solid" onClick={onNext} disabled={mapping.fullName === null}>
           {tc('next')}
         </Button>
       </StepActions>
     </div>
+  )
+}
+
+/** Phone version of the issues table. */
+function IssueList({ issues }: { issues: readonly ImportIssue[] }) {
+  const t = useT('participants')
+  return (
+    <ul role="list" aria-label={t('issuesTitle')} className="divide-y divide-line rounded-card border border-line">
+      {issues.map((issue, i) => (
+        <li key={`${issue.rowNumber}-${issue.code}-${i}`} className="px-3 py-2.5 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted tabular-nums">
+              {[
+                issue.rowNumber > 0 ? t('issueRow', { row: issue.rowNumber }) : null,
+                issue.field ? t(FIELD_LABEL[issue.field]) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            <Badge variant={issue.severity === 'error' ? 'danger' : 'primary'}>
+              {issue.severity === 'error' ? t('severityError') : t('severityWarning')}
+            </Badge>
+          </div>
+          <p className="mt-1 leading-relaxed text-fg">{issueMessage(t, issue)}</p>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -501,6 +554,7 @@ function ReviewStep({
   onConfirm: (report: ImportReport) => void
 }) {
   const t = useT('participants')
+  const phone = useMediaQuery(PHONE_QUERY)
   const participants = useEventStore((s) => s.data.participants)
   // Validated once against the list as it was on entering the step.
   const [existing] = useState(participants)
@@ -531,19 +585,30 @@ function ReviewStep({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {tiles.map(([key, value]) => (
-          <div key={key} data-testid={`stat-${key}`} className="rounded-sm border border-line p-4">
-            <Stat label={t(key)} value={value} />
+          <div
+            key={key}
+            data-testid={`stat-${key}`}
+            className="flex flex-col rounded-card border border-line max-sm:px-3 max-sm:py-2.5 max-sm:first:col-span-2 sm:p-4"
+          >
+            {phone ? (
+              <>
+                <span className="text-xs text-muted">{t(key)}</span>
+                <span className="mt-1 font-display text-2xl leading-none font-semibold text-fg tabular-nums">{value}</span>
+              </>
+            ) : (
+              <Stat label={t(key)} value={value} />
+            )}
           </div>
         ))}
       </div>
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-xl font-semibold text-champagne">{t('issuesTitle')}</h3>
+          <h3 className="font-display text-xl font-semibold text-fg">{t('issuesTitle')}</h3>
           {report.issues.length > 0 ? (
-            <div role="group" aria-label={t('issuesFilterLabel')} className="flex gap-1">
+            <div role="group" aria-label={t('issuesFilterLabel')} className="flex flex-wrap gap-1">
               {filters.map(([value, label]) => (
                 <Button
                   key={value}
@@ -562,30 +627,34 @@ function ReviewStep({
           <p className="text-sm text-muted">{t('noIssues')}</p>
         ) : (
           <>
-            <Table containerClassName="max-h-72 rounded-sm border border-line" aria-label={t('issuesTitle')}>
-              <THead>
-                <TR>
-                  <TH className="w-20">{t('colRow')}</TH>
-                  <TH className="w-28">{t('colSeverity')}</TH>
-                  <TH>{t('colMessage')}</TH>
-                  <TH className="w-40">{t('colField')}</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {shown.map((issue, i) => (
-                  <TR key={`${issue.rowNumber}-${issue.code}-${i}`}>
-                    <TD className="h-10 tabular-nums text-muted">{issue.rowNumber > 0 ? issue.rowNumber : '—'}</TD>
-                    <TD className="h-10">
-                      <Badge variant={issue.severity === 'error' ? 'danger' : 'gold'}>
-                        {issue.severity === 'error' ? t('severityError') : t('severityWarning')}
-                      </Badge>
-                    </TD>
-                    <TD className="h-10">{issueMessage(t, issue)}</TD>
-                    <TD className="h-10 text-muted">{issue.field ? t(FIELD_LABEL[issue.field]) : '—'}</TD>
+            {phone ? (
+              <IssueList issues={shown} />
+            ) : (
+              <Table containerClassName="max-h-72 rounded-card border border-line" aria-label={t('issuesTitle')}>
+                <THead>
+                  <TR>
+                    <TH className="w-20">{t('colRow')}</TH>
+                    <TH className="w-28">{t('colSeverity')}</TH>
+                    <TH>{t('colMessage')}</TH>
+                    <TH className="w-40">{t('colField')}</TH>
                   </TR>
-                ))}
-              </TBody>
-            </Table>
+                </THead>
+                <TBody>
+                  {shown.map((issue, i) => (
+                    <TR key={`${issue.rowNumber}-${issue.code}-${i}`}>
+                      <TD className="h-10 tabular-nums text-muted">{issue.rowNumber > 0 ? issue.rowNumber : '—'}</TD>
+                      <TD className="h-10">
+                        <Badge variant={issue.severity === 'error' ? 'danger' : 'primary'}>
+                          {issue.severity === 'error' ? t('severityError') : t('severityWarning')}
+                        </Badge>
+                      </TD>
+                      <TD className="h-10 py-2">{issueMessage(t, issue)}</TD>
+                      <TD className="h-10 text-muted">{issue.field ? t(FIELD_LABEL[issue.field]) : '—'}</TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            )}
             {filtered.length > shown.length ? (
               <p className="mt-2 text-xs text-muted">{t('moreIssues', { count: filtered.length - shown.length })}</p>
             ) : null}
@@ -594,7 +663,7 @@ function ReviewStep({
       </section>
 
       <StepActions onBack={onBack}>
-        <Button variant="solid" disabled={stats.valid === 0} onClick={() => onConfirm(report)}>
+        <Button className="max-sm:flex-auto!" variant="solid" disabled={stats.valid === 0} onClick={() => onConfirm(report)}>
           {t('importConfirm', { count: stats.valid })}
         </Button>
       </StepActions>

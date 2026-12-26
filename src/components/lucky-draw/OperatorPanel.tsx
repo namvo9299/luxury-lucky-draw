@@ -10,6 +10,7 @@ import { usePrizeProgress, usePrizesSorted, useStagePrize } from '@/store/select
 import type { Prefs, PrizeStatus, RevealSpeed } from '@/types'
 import { cn } from '@/utils/cn'
 import { BatchSizeControl } from './BatchSizeControl'
+import { SpinDurationControl, SpinMusicSwitch } from './SpinSettings'
 import { latestBatchOf } from './drawSequence'
 import { useDrawUiStore } from './drawUiStore'
 
@@ -22,7 +23,7 @@ const STATUS_KEY = {
 
 const STATUS_VARIANT: Record<PrizeStatus, BadgeVariant> = {
   'not-started': 'muted',
-  'in-progress': 'gold',
+  'in-progress': 'primary',
   complete: 'success',
   disabled: 'muted',
 }
@@ -68,32 +69,33 @@ export function PrizeSelectorList() {
                     if (!locked) useEventStore.getState().setCurrentPrize(prize.id)
                   }}
                   className={cn(
-                    'relative flex w-full items-center gap-4 py-3 pr-2 pl-4 text-left transition-colors duration-200 ease-out',
+                    'relative flex min-h-14 w-full items-center gap-4 py-3 pr-2 pl-4 text-left transition-colors duration-200 ease-out',
                     'disabled:cursor-not-allowed',
-                    current ? 'bg-gold/[0.06]' : 'hover:bg-white/[0.03]',
-                    dim && !current && 'opacity-50',
+                    current ? 'bg-primary/5' : 'hover:bg-fg/5',
+                    dim && !current && 'opacity-70',
                   )}
                 >
                   <span
                     aria-hidden
-                    className={cn('absolute inset-y-0 left-0 w-0.5 bg-gold transition-opacity', current ? 'opacity-100' : 'opacity-0')}
+                    className={cn('absolute inset-y-0 left-0 w-0.5 bg-primary transition-opacity', current ? 'opacity-100' : 'opacity-0')}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className={cn('block truncate font-display text-lg font-semibold', current ? 'text-gold' : 'text-champagne')}>
-                      {prize.name}
+                    <span className="flex items-center justify-between gap-3">
+                      <span className={cn('min-w-0 truncate font-display text-lg font-semibold', current ? 'text-primary' : 'text-fg')}>
+                        {prize.name}
+                      </span>
+                      <Badge variant={STATUS_VARIANT[status]} className="shrink-0">
+                        {t(STATUS_KEY[status])}
+                      </Badge>
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
                       <span className="tabular-nums">
                         {t('remainingShort', { remaining: progress?.remaining ?? 0, quantity: prize.quantity })}
                       </span>
-                      <span aria-hidden className="h-3 w-px bg-line" />
+                      <span aria-hidden className="h-3 w-px bg-line max-sm:hidden" />
                       <span className="tabular-nums">{t('eligibleCount', { count: eligible })}</span>
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5">
-                    <Badge variant={STATUS_VARIANT[status]}>{t(STATUS_KEY[status])}</Badge>
-                    <span className="text-[11px] text-muted">
-                      {prize.eligibility === 'exclude-previous' ? t('ruleExclude') : t('ruleAllow')}
+                      <span aria-hidden className="h-3 w-px bg-line max-sm:hidden" />
+                      <span>{prize.eligibility === 'exclude-previous' ? t('ruleExclude') : t('ruleAllow')}</span>
                     </span>
                   </span>
                 </button>
@@ -106,7 +108,7 @@ export function PrizeSelectorList() {
   )
 }
 
-/** Batch size, sound, volume and reveal speed. */
+/** Batch size, sound, music, volume, spin time and reveal speed. */
 export function PresentationSettings() {
   const t = useT('draw')
   const prefs = useEventStore((s) => s.data.prefs)
@@ -139,6 +141,7 @@ export function PresentationSettings() {
             }}
           />
         </div>
+        <SpinMusicSwitch />
         <div className="flex flex-col gap-3">
           <span id="draw-volume-label" className="text-sm text-fg">
             {t('volume')}
@@ -153,6 +156,7 @@ export function PresentationSettings() {
             onValueChange={([v]) => update({ volume: (v ?? 0) / 100 })}
           />
         </div>
+        <SpinDurationControl />
         <div className="flex flex-col gap-2">
           <span id="draw-speed-label" className="text-sm text-fg">
             {t('revealSpeed')}
@@ -196,7 +200,7 @@ export function LastBatchCard() {
           <ol className="flex max-h-72 flex-col divide-y divide-line overflow-y-auto" data-testid="last-batch">
             {batch.map((w) => (
               <li key={w.id} className="flex items-baseline gap-3 py-2">
-                <span className="w-10 shrink-0 font-display text-gold tabular-nums">
+                <span className="w-10 shrink-0 font-display text-primary tabular-nums">
                   {t('sequenceNumber', { sequence: w.sequence })}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -211,7 +215,7 @@ export function LastBatchCard() {
         )}
         <Link
           to="/winners"
-          className="inline-flex items-center gap-1.5 self-start text-sm text-gold transition-colors duration-200 hover:text-champagne"
+          className="inline-flex items-center gap-1.5 self-start text-sm text-primary pointer-coarse:min-h-11 transition-colors duration-200 hover:text-primary-strong"
         >
           {t('viewWinners')}
           <ArrowRight aria-hidden className="size-3.5" />
@@ -241,7 +245,7 @@ export function ShortcutsCard() {
           {SHORTCUTS.map(([key, label]) => (
             <div key={key} className="contents">
               <dt>
-                <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-sm border border-line px-1.5 text-[11px] text-champagne">
+                <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-control border border-line px-1.5 text-[11px] text-fg">
                   {key}
                 </kbd>
               </dt>

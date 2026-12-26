@@ -5,13 +5,17 @@ import { err, ok } from '@/utils/result'
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'] as const
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
+/** A photo for the whole stage: straight from a camera it is large, but it is scaled down before it is stored. */
+export const MAX_BACKGROUND_BYTES = 15 * 1024 * 1024
+export const BACKGROUND_MAX_DIM = 2560
+
 export type ImageValidationError =
   | { code: 'UNSUPPORTED_TYPE'; mime: string }
   | { code: 'TOO_LARGE'; size: number; max: number }
 
-export function validateImageFile(file: Blob): Result<void, ImageValidationError> {
+export function validateImageFile(file: Blob, max = MAX_IMAGE_BYTES): Result<void, ImageValidationError> {
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) return err({ code: 'UNSUPPORTED_TYPE', mime: file.type })
-  if (file.size > MAX_IMAGE_BYTES) return err({ code: 'TOO_LARGE', size: file.size, max: MAX_IMAGE_BYTES })
+  if (file.size > max) return err({ code: 'TOO_LARGE', size: file.size, max })
   return ok(undefined)
 }
 

@@ -7,7 +7,7 @@
 - package.json — npm manifest, scripts, dependencies
 - vercel.json — Vercel deployment config (build, output folder, asset caching)
 - index.html — Vite HTML entry
-- public/favicon.svg — gold star favicon
+- public/favicon.svg — app favicon
 - vite.config.ts — Vite + Tailwind + React plugins, `@` alias, Vitest config
 - tsconfig.json — TS project references root
 - tsconfig.app.json — TS config for src (strict, `@/*` alias)
@@ -16,14 +16,17 @@
 - playwright.config.ts — Playwright e2e config (chromium, dev server; optional PLAYWRIGHT_BASE_URL and PLAYWRIGHT_CHANNEL)
 - e2e/ — Playwright specs (smoke.spec.ts: app loads, dashboard heading)
 - e2e/multi-tab.spec.ts — several windows on one database: stale window cannot erase a winner, live update, simultaneous draws
+- e2e/fixtures.ts — shared test (empty database, console-error guard) and helpers that tap on touch devices and click elsewhere
+- e2e/mobile.spec.ts — phone: bottom navigation, no sideways scrolling at 3 sizes, draws by touch, winner cards, add-participant sheet, stage exit
+- e2e/stage-settings.spec.ts — own background, own and built-in music, spin time
 - e2e/large-screen.spec.ts — the 4K stage keeps the 1080p proportions
 - src/main.tsx — React entry, mounts App
-- src/App.tsx — root: hydrates the store (ink loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, ConflictNotice (toast when a change was dropped), Toaster
+- src/App.tsx — root: hydrates the store (loading spinner until ready), I18nProvider fed by prefs.lang, hash router page switch (AppLayout vs chrome-less Stage), StorageRecoveryDialog, ConflictNotice (toast when a change was dropped), Toaster
 - src/App.test.tsx — app shell tests (navigation, unknown route, stage, language toggle persisted to store, event name from store)
 - src/router.tsx — in-house hash router: ROUTES, resolveRoute, useRoute, navigate, Link
 - src/router.test.tsx — resolveRoute tests
-- src/index.css — Tailwind import, fonts, theme tokens, base styles
-- src/utils/ — helpers (cn.ts: clsx + tailwind-merge)
+- src/index.css — Tailwind import, fonts, theme tokens, `phone-landscape` variant, base styles
+- src/utils/ — helpers (cn.ts: clsx + tailwind-merge, knows the custom radius and shadow tokens)
 - src/utils/ids.ts — newId(prefix), normalizeEmployeeId, participantIdFor
 - src/utils/strings.ts — normalizeText (trim, collapse spaces, strip diacritics incl. đ, lowercase)
 - src/utils/dates.ts — formatDate (local yyyy-mm-dd), formatTime (local HH:mm:ss), nowIso
@@ -33,6 +36,7 @@
 - src/tests/rng.ts — test RNGs: createSeededRng re-export, createScriptedSource/createScriptedRng
 - src/tests/excel.ts — Excel test helpers: workbookFromRows, writeBuffer, textBuffer, readBack
 - src/tests/fixtures.ts — domain fixtures: makeParticipant, makePrize, makeState, withWinners, pid, deepFreeze
+- src/tests/matchMedia.ts — mockMatchMedia, COMPACT_QUERY (jsdom has no matchMedia)
 - src/types/ — domain types (no React)
 - src/types/index.ts — SPEC §4 types + Result, DrawPlan, DrawError, CommandError, PrizeStatus, PrizeProgress, AuditAction, IneligibilityReason
 - src/constants/ — defaults, schema version, header synonyms
@@ -51,7 +55,7 @@
 - src/services/storage/sync.ts — SyncChannel, createSyncChannel (BroadcastChannel announcing saved revisions) + sync.test.ts
 - src/services/storage/repository.ts — loadInitialState(storage) with its revision: empty / migrated / {recoveryError, corruptRaw} without overwriting
 - src/services/storage/backup.ts — exportBackup, parseBackup, restoreBackup, referencedImageIds (backup JSON with base64 images)
-- src/services/storage/images.ts — validateImageFile (type, ≤5 MB), downscaleImage (createImageBitmap+canvas; passthrough when unavailable)
+- src/services/storage/images.ts — validateImageFile (type, ≤5 MB; stage background ≤15 MB), downscaleImage (createImageBitmap+canvas; passthrough when unavailable)
 - src/services/storage/storage.test.ts — adapter, repository, backup roundtrip, image validation tests
 - src/services/excel/ — Excel parse, mapping, validation, template, sample (index.ts barrel)
 - src/services/excel/parse.ts — readWorkbook(ArrayBuffer, fileName) → SheetData[] (string cells, header detection, unique headers), checkFileSize, ImportError codes + parse.test.ts
@@ -81,40 +85,48 @@
 - src/hooks/useHotkeys.test.tsx — hotkey tests
 - src/hooks/useFullscreen.ts — document fullscreen state + enter/exit/toggle
 - src/hooks/useImageUrl.ts — object URL for a stored image (revoked on change/unmount) + useImageUrl.test.tsx
+- src/hooks/useSpinMusic.ts — loads the chosen music into the sound engine (own file, else built-in)
+- src/hooks/useMediaQuery.ts — useMediaQuery(query), useCompactLayout (below 1024px) + useMediaQuery.test.ts
 - src/hooks/useStageScale.ts — zoom factor of the presentation page on screens larger than 1920×1080
 - src/components/ — UI components (common, layout, dashboard, participants, prizes, lucky-draw, winners, settings)
 - src/components/common/index.ts — barrel for design-system primitives
 - src/components/common/Button.tsx — Button (primary/solid/ghost/danger; sm/md/lg; icon, loading) + Button.test.tsx
-- src/components/common/Card.tsx — Card (featured glow), CardHeader, CardTitle, CardContent
+- src/components/common/Card.tsx — Card (featured: primary border + shadow), CardHeader, CardTitle, CardContent
 - src/components/common/Field.tsx — Input, Textarea, Label, FieldError
 - src/components/common/Select.tsx — Radix Select with options prop
 - src/components/common/Switch.tsx — Radix Switch
 - src/components/common/Slider.tsx — Radix Slider
 - src/components/common/DropdownMenu.tsx — Radix DropdownMenu styled wrappers
-- src/components/common/Dialog.tsx — Radix Dialog with motion fade/scale
+- src/components/common/Dialog.tsx — Radix Dialog: centred, bottom sheet below 640px or with placement="bottom"; returns the focus to its opener; DialogActions (sticky buttons inside a form) + Dialog.test.tsx
 - src/components/common/ConfirmDialog.tsx — confirm dialog (tone, requireText gating, async onConfirm) + ConfirmDialog.test.tsx
 - src/components/common/toastStore.ts — zustand toast store and toast.success/error/info (max 5, persistent ones dropped last)
-- src/components/common/Toaster.tsx — bottom-right toast stack
+- src/components/common/Toaster.tsx — toast stack: bottom right, at the top on compact
 - src/components/common/Table.tsx — Table, THead, TBody, TR, TH, TD
-- src/components/common/Badge.tsx — Badge (gold/muted/success/danger)
-- src/components/common/EmptyState.tsx — empty state with gold-ring icon
-- src/components/common/Stat.tsx — eyebrow label + large gold serif number
-- src/components/common/Typography.tsx — GoldText, Eyebrow
-- src/components/common/ParticleBackground.tsx — canvas gold particles + AmbientGlow
-- src/components/layout/ — AppLayout (sidebar + scroll main + particles), Sidebar (nav, presentation link, EN|VI toggle), PageHeader, index.ts
+- src/components/common/RecordList.tsx — RecordList, RecordCard: card version of a table for compact layouts + RecordList.test.tsx
+- src/components/common/Badge.tsx — Badge (primary/muted/success/danger)
+- src/components/common/EmptyState.tsx — empty state with ringed icon
+- src/components/common/Stat.tsx — large number, label, optional hint and coloured icon
+- src/components/common/Typography.tsx — DisplayText, Eyebrow
+- src/components/layout/ — app shell (index.ts barrel), PageHeader
+- src/components/layout/AppLayout.tsx — sidebar layout from 1024px, else top bar + bottom navigation; scrolls to the top on navigation + AppLayout.test.tsx
+- src/components/layout/Sidebar.tsx — desktop navigation, presentation link, language switch
+- src/components/layout/MobileNav.tsx — bottom navigation and its More sheet + MobileNav.test.tsx
+- src/components/layout/MobileTopBar.tsx — slim header with the event name
+- src/components/layout/navItems.ts — NAV_ITEMS shared by both navigations
+- src/components/layout/LanguageSwitch.tsx — EN|VI toggle
 - src/components/layout/StorageRecoveryDialog.tsx — blocking dialog for unreadable stored data (download raw JSON / start fresh) + StorageRecoveryDialog.test.tsx
 - src/pages/ — page components
-- src/pages/DashboardPage.tsx, ParticipantsPage.tsx, PrizesPage.tsx, WinnersPage.tsx, SettingsPage.tsx — placeholders (PageHeader + EmptyState)
-- src/pages/StagePage.tsx — /stage presentation: Stage (presentation) at 100vw×100vh, sr-only h1, exit control + cursor that hide after 2 s idle
+- src/pages/StagePage.tsx — /stage presentation: Stage (presentation) filling the viewport with safe areas, sr-only h1, exit control + cursor that hide after 2 s idle (exit always visible on touch)
 - src/pages/PrizesPage.tsx — prizes admin: header summary, ordered prize rows (HTML5 drag-and-drop + up/down reorder), add/edit dialog, delete confirm (type name when winners exist), sample prizes, empty state + PrizesPage.test.tsx
 - src/components/prizes/ — prizes page components (index.ts barrel)
-- src/components/prizes/PrizeRow.tsx — horizontal prize row: reorder controls, order number, thumbnail, badges, progress, enable switch, draw/edit/delete actions, drop indicator
+- src/components/prizes/PrizeRow.tsx — prize row (stacked card on compact): reorder controls, order number, thumbnail, badges, progress, enable switch, draw/edit/delete actions, drop indicator
 - src/components/prizes/PrizeFormDialog.tsx — add/edit prize dialog (validation, eligibility option cards, enabled switch, image upload/replace/remove applied after save)
-- src/components/prizes/PrizeThumbnail.tsx — 72×72 prize image or gold-ring gift placeholder
+- src/components/prizes/PrizeThumbnail.tsx — 72×72 prize image or gift placeholder
 - src/components/prizes/messages.ts — translate CommandError / ImageActionError to prizes-namespace messages
-- src/pages/ParticipantsPage.tsx — participants page: header actions (import, add, template, export), search (diacritic-insensitive) + department filter, sortable paginated table (50/page), details/add/edit/delete dialogs, import wizard
+- src/pages/ParticipantsPage.tsx — participants page: header actions (import, add, template, export), search (diacritic-insensitive) + department filter, sortable paginated table or cards (50/page), details/add/edit/delete dialogs, import wizard
 - src/components/participants/participantList.ts — pure helpers: search index, filter, sort (vi collator), nextSort, groupWinsByParticipant, pageBounds + participantList.test.ts
 - src/components/participants/ParticipantsTable.tsx — participants table (sortable ID/name headers, generated-ID badge, wins badge, view/edit/delete icon buttons)
+- src/components/participants/ParticipantCards.tsx — compact version of the table: cards with a row menu
 - src/components/participants/ParticipantFormDialog.tsx — add/edit dialog (name required ≤120, email warning, department datalist, employee ID conflict error)
 - src/components/participants/ParticipantDetailsDialog.tsx — details dialog (all fields, internal ID explanation, extra info, wins list)
 - src/components/participants/ImportWizard.tsx — 5-step import wizard (upload/sheet/map/review/done) over services/excel + ImportWizard.test.tsx
@@ -124,37 +136,49 @@
 - src/components/winners/filterWinners.ts — pure helpers: filterWinners (diacritic-insensitive search, prize/department filter, sequence sort), lastBatch, countBatches, shortBatchId
 - src/components/winners/exportResults.ts — exportResults(kind, state): build workbook via services/export + download, returns file name (shared by winners/dashboard/settings)
 - src/components/winners/WinnersActions.tsx — WinnersExportMenu (3 exports + toast), WinnersAdminMenu (undo last batch confirm, reset-a-prize dialog, reset all with RESET)
-- src/components/winners/WinnersTable.tsx — winners table (#, serif name, employee ID, department, prize, date, time, batch, view)
+- src/components/winners/WinnersTable.tsx — winners table (#, name, employee ID, department, prize, date, time, batch, view)
+- src/components/winners/WinnerCards.tsx — compact version of the table: tapping a card opens the details
 - src/components/winners/WinnerDetailsDialog.tsx — winner details (snapshot, prize, time, batch members, still in list, other wins)
 - src/components/winners/AuditLog.tsx — collapsible audit log card (newest first, time + action badge + detail)
 - src/components/winners/testUtils.tsx — test helpers for winners/dashboard/settings pages (jsdom polyfills, store reset, I18n+Toaster render, fixtures)
-- src/pages/DashboardPage.tsx — dashboard: first-run panel when empty; otherwise hero (logo + event name), stat row, prize progress, recent winners, readiness checklist, quick actions + DashboardPage.test.tsx
+- src/pages/DashboardPage.tsx — dashboard: first-run panel when empty; otherwise EventHero, stat tiles, prize progress, recent winners, readiness checklist, quick actions + DashboardPage.test.tsx
 - src/components/dashboard/loadDemo.ts — loadDemoEvent (60 sample participants + 5 sample prizes, renames default event to "Year End Gala 2026"), hasEventData
+- src/components/dashboard/HeroPanel.tsx — blue panel with a cropped decorative wheel
+- src/components/dashboard/EventHero.tsx — logo, event name, buttons to the draw and the presentation
 - src/components/dashboard/FirstRunPanel.tsx — welcome panel: load demo event (confirm if data exists), start by importing
-- src/components/dashboard/PrizeProgressList.tsx — prize rows (rule badge, gold progress bar, drawn/quantity, status); click sets current prize and opens /draw
+- src/components/dashboard/PrizeProgressList.tsx — prize rows (rule badge, progress bar, drawn/quantity, status); click sets current prize and opens /draw
 - src/components/dashboard/RecentWinners.tsx — last 8 winners
 - src/components/dashboard/ReadinessChecklist.tsx — participants / prizes / current prize checklist with links
-- src/components/dashboard/QuickActions.tsx — open draw, open stage, import participants, export full results
+- src/components/dashboard/QuickActions.tsx — import participants, export full results
 - src/pages/SettingsPage.tsx — settings page: event, presentation & sound, data, storage notice, about cards + SettingsPage.test.tsx
 - src/components/settings/EventSettingsCard.tsx — event name/subtitle/welcome (save on blur or Save), logo upload/preview/remove, welcome toggle
-- src/components/settings/PresentationSettingsCard.tsx — language, sound switch, volume slider, reveal speed, keyboard shortcut table
+- src/components/settings/PresentationSettingsCard.tsx — language, reveal speed, spin time, background, sound, music, volume, keyboard shortcut table
+- src/components/settings/BackgroundField.tsx — picture behind the wheel: upload, preview, remove
+- src/components/settings/MusicField.tsx — spin music: switch, own file, preview
+- src/components/settings/useFileAction.ts — busy/error state of the two upload fields
+- src/components/lucky-draw/SpinSettings.tsx — SpinDurationControl, SpinMusicSwitch (settings page and operator panel)
 - src/components/settings/DataSettingsCard.tsx — backup export/import (confirm), Excel exports, demo data, new event (keep participants + type NEW EVENT), reset application (type RESET)
 - src/components/settings/StorageNotice.tsx — local-storage disclaimer card + lastSaveError danger banner
 - src/components/settings/AboutCard.tsx — app name, version, randomness note
 - src/components/settings/messages.ts — translated messages for image and backup import errors
-- src/pages/LuckyDrawPage.tsx — operator draw page: header (Open presentation → fullscreen + /stage), save-error banner, empty states, embedded 16:9 Stage + operator panel
+- src/pages/LuckyDrawPage.tsx — operator draw page: header (Open presentation → fullscreen + /stage), save-error banner, empty states, embedded Stage (16:9 from 1024px, sized to the screen below) + operator panel
 - src/services/sound/soundEngine.ts — createSoundEngine: Web Audio synthesis (start swell, decelerating roll ticks, bell reveal, celebrate arpeggio), lazy unlock, safe no-ops + soundEngine.test.ts
+- src/services/sound/music.ts — music for the spin: built-in loop rendered offline, decodeMusic for an own file (≤10 MB, first 40 s)
 - src/services/sound/index.ts — getSoundEngine() singleton + re-exports
 - src/components/lucky-draw/index.ts — barrel (Stage, operator panel cards, BatchSizeControl, drawUiStore)
-- src/components/lucky-draw/Stage.tsx — shared draw stage: layout/frame, draw handler (store.draw first, then reveal), hotkeys, sound/confetti wiring, disabled-reason banner, refresh-safe end state + Stage.test.tsx
+- src/components/lucky-draw/Stage.tsx — shared draw stage: header, wheel and control bar sized by container queries, draw handler (store.draw first, then reveal), hotkeys, sound/confetti wiring, disabled-reason banner, refresh-safe end state + Stage.test.tsx
 - src/components/lucky-draw/drawSequence.ts — pure reveal state machine (idle/spinning/revealing/confirmed/summary), timings, latestBatchOf
 - src/components/lucky-draw/useDrawSequence.ts — timer-driven hook over the state machine (timing frozen at start) + useDrawSequence.test.ts
 - src/components/lucky-draw/drawUiStore.ts — non-persisted UI store (batchSize, welcomeDismissed, animating) + clampBatchSize
 - src/components/lucky-draw/drawAvailability.ts — drawBlockOf (why Draw is unavailable), block/error messages
-- src/components/lucky-draw/Roulette.tsx — three-line rAF name roulette with cubic ease-out landing on the winner (ref-updated DOM)
-- src/components/lucky-draw/rouletteReel.ts — rouletteSteps, buildReel, sampleFillerNames (decorative Math.random)
-- src/components/lucky-draw/WinnerReveal.tsx — winner name reveal (letter-spacing, gold rules, ID · dept, confirmed indicator)
-- src/components/lucky-draw/BatchSummary.tsx — grid of a batch's winners (columns by count)
-- src/components/lucky-draw/Confetti.tsx — canvas confetti burst (disabled under reduced motion / jsdom)
-- src/components/lucky-draw/BatchSizeControl.tsx — −/+ winners-per-draw stepper + "draw all remaining"
+- src/components/lucky-draw/HalfWheel.tsx — half wheel of names: idle drift, spin landing on the given winner, skip run-out; recycled slots written straight to the DOM + HalfWheel.test.tsx
+- src/components/lucky-draw/wheelGeometry.ts — pure wheel model: layout, slot angles, slot names, easing, label fitting + wheelGeometry.test.ts
+- src/components/lucky-draw/Hub.tsx — HubBox (measured hub area), HeadlineLines, IdleHub (prize and hint)
+- src/components/lucky-draw/hubLayout.ts — pure text sizes in the hub (headline, reveal, idle) + hubLayout.test.ts
+- src/components/lucky-draw/measure.ts — text measuring, useBoxSize, useFontLoads, useDisplayMeasure
+- src/components/lucky-draw/rouletteReel.ts — rouletteSteps, sampleFillerNames (decorative Math.random)
+- src/components/lucky-draw/WinnerReveal.tsx — the winner in the wheel's hub (name, ID · dept, confirmed indicator)
+- src/components/lucky-draw/BatchSummary.tsx — cards of a batch's winners (columns by count, scrolls when long)
+- src/components/lucky-draw/Confetti.tsx — canvas confetti burst from the wheel's pointer (disabled under reduced motion / jsdom)
+- src/components/lucky-draw/BatchSizeControl.tsx — −/+ winners-per-draw stepper + "draw all remaining" (stacked, or inline on the stage)
 - src/components/lucky-draw/OperatorPanel.tsx — PrizeSelectorList, PresentationSettings, LastBatchCard, ShortcutsCard

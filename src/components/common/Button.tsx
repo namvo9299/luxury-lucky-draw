@@ -6,17 +6,17 @@ export type ButtonVariant = 'primary' | 'solid' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'border border-gold text-gold hover:bg-gold/10 active:bg-gold/15',
+  primary: 'border border-line bg-surface text-primary hover:bg-surface-2 active:bg-surface-2',
   solid:
-    'border border-gold bg-gradient-to-b from-champagne to-gold text-ink hover:brightness-110 active:brightness-95',
-  ghost: 'border border-transparent text-muted hover:bg-white/5 hover:text-fg',
-  danger: 'border border-danger/70 text-danger hover:bg-danger/10 active:bg-danger/15',
+    'border border-primary bg-primary text-on-primary hover:border-primary-strong hover:bg-primary-strong',
+  ghost: 'border border-transparent text-muted hover:bg-fg/5 hover:text-fg',
+  danger: 'border border-danger/40 bg-surface text-danger hover:bg-danger/10 active:bg-danger/10',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 gap-1.5 px-3 text-xs',
-  md: 'h-10 gap-2 px-4 text-sm',
-  lg: 'h-12 gap-2.5 px-6 text-sm uppercase tracking-[0.2em]',
+  sm: 'h-8 gap-1.5 px-3 text-xs pointer-coarse:h-10 pointer-coarse:min-w-10',
+  md: 'h-10 gap-2 px-4 text-sm pointer-coarse:h-11 pointer-coarse:min-w-11',
+  lg: 'h-12 gap-2.5 px-6 text-base',
 }
 
 const iconSize: Record<ButtonSize, string> = {
@@ -46,8 +46,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       data-variant={variant}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-sm font-medium',
-        'transition-[background-color,color,border-color,filter] duration-200 ease-out',
+        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-control font-medium',
+        'transition-[background-color,color,border-color,scale] duration-200 ease-out motion-safe:enabled:active:scale-[0.98]',
         'disabled:cursor-not-allowed disabled:opacity-40',
         variantClasses[variant],
         sizeClasses[size],

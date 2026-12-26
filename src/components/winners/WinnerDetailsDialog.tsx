@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CheckCircle2, AlertTriangle } from 'lucide-react'
-import { Badge, Dialog, Eyebrow, GoldText } from '@/components/common'
+import { Badge, Dialog, DisplayText, Eyebrow } from '@/components/common'
 import { useT } from '@/i18n'
 import { useEventStore } from '@/store/eventStore'
 import type { WinnerRecord } from '@/types'
@@ -15,8 +15,8 @@ export interface WinnerDetailsDialogProps {
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line py-2 text-sm last:border-b-0">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right text-fg">{children}</dd>
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="min-w-0 text-right wrap-anywhere text-fg">{children}</dd>
     </div>
   )
 }
@@ -43,12 +43,12 @@ function DetailsBody({ winner }: { winner: WinnerRecord }) {
   return (
     <div>
       <Eyebrow>{winner.prizeName}</Eyebrow>
-      <p className="mt-2 font-display text-3xl font-semibold">
-        <GoldText>{s.fullName}</GoldText>
+      <p className="mt-2 font-display text-2xl leading-tight font-semibold wrap-anywhere sm:text-3xl">
+        <DisplayText>{s.fullName}</DisplayText>
       </p>
       <dl className="mt-4">
         <Row label={t('detailsSequence')}>
-          <span className="font-display text-lg text-gold tabular-nums">{winner.sequence}</span>
+          <span className="font-display text-lg text-fg tabular-nums">{winner.sequence}</span>
         </Row>
         <Row label={t('colEmployeeId')}>{s.employeeId ?? '—'}</Row>
         <Row label={t('colDepartment')}>{s.department ?? '—'}</Row>
@@ -64,8 +64,8 @@ function DetailsBody({ winner }: { winner: WinnerRecord }) {
         </Row>
       </dl>
 
-      <p className={inList ? 'mt-4 flex items-center gap-2 text-sm text-success' : 'mt-4 flex items-center gap-2 text-sm text-danger'}>
-        {inList ? <CheckCircle2 aria-hidden className="size-4" /> : <AlertTriangle aria-hidden className="size-4" />}
+      <p className={inList ? 'mt-4 flex items-start gap-2 text-sm text-success' : 'mt-4 flex items-start gap-2 text-sm text-danger'}>
+        {inList ? <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />}
         {inList ? t('detailsInList') : t('detailsNotInList')}
       </p>
 
@@ -75,7 +75,7 @@ function DetailsBody({ winner }: { winner: WinnerRecord }) {
           <ul className="mt-2 flex flex-wrap gap-2">
             {batch.map((w) => (
               <li key={w.id}>
-                <Badge variant="muted" className="normal-case tracking-normal">
+                <Badge variant="muted" className="h-auto min-h-5 py-0.5 leading-snug whitespace-normal">
                   #{w.sequence} {w.snapshot.fullName}
                 </Badge>
               </li>
@@ -92,10 +92,10 @@ function DetailsBody({ winner }: { winner: WinnerRecord }) {
           <ul className="mt-2 space-y-1 text-sm">
             {otherWins.map((w) => (
               <li key={w.id} className="flex justify-between gap-4">
-                <span>
-                  <span className="text-gold tabular-nums">#{w.sequence}</span> {w.prizeName}
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="text-primary tabular-nums">#{w.sequence}</span> {w.prizeName}
                 </span>
-                <span className="text-muted tabular-nums">
+                <span className="shrink-0 text-muted tabular-nums">
                   {formatDate(w.drawnAt)} {formatTime(w.drawnAt)}
                 </span>
               </li>

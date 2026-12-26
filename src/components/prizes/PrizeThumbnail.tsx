@@ -2,7 +2,7 @@ import { Gift } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
 export interface PrizeThumbnailProps {
-  /** Image URL; a gold-ring gift placeholder is shown when absent. */
+  /** Image URL; a gift placeholder is shown when absent. */
   src?: string
   alt: string
   className?: string
@@ -13,7 +13,7 @@ export function PrizeThumbnail({ src, alt, className }: PrizeThumbnailProps) {
   return (
     <div
       className={cn(
-        'flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-ink',
+        'flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-canvas',
         className,
       )}
     >
@@ -23,7 +23,7 @@ export function PrizeThumbnail({ src, alt, className }: PrizeThumbnailProps) {
         <div
           role="img"
           aria-label={alt}
-          className="flex size-11 items-center justify-center rounded-full border border-gold/50 text-gold"
+          className="flex size-11 items-center justify-center rounded-full border border-primary/50 text-primary"
         >
           <Gift aria-hidden className="size-5 stroke-[1.25]" />
         </div>

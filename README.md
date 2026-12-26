@@ -1,6 +1,6 @@
 # Luxury Lucky Draw
 
-A local-only lucky draw web app for corporate events: import the guest list from Excel, set up prizes with per-prize eligibility rules, run a cryptographically fair draw on a gala-style presentation screen, and export the results. There is no backend, no account and no network call. Everything runs and is stored in the browser.
+A local-only lucky draw web app for corporate events: import the guest list from Excel, set up prizes with per-prize eligibility rules, run a cryptographically fair draw on a presentation screen with a spinning name wheel, and export the results. There is no backend, no account and no network call. Everything runs and is stored in the browser.
 
 ## Features
 
@@ -8,12 +8,13 @@ A local-only lucky draw web app for corporate events: import the guest list from
 - **Participant management**: diacritic-insensitive search, department filter, sorting, pagination, add / edit / delete, details with win history.
 - **Prizes**: name, description, value, image, quantity, enabled switch, drag-and-drop order, and an eligibility rule per prize (allow or exclude previous winners).
 - **Fair draw engine**: `crypto.getRandomValues` with rejection sampling (no modulo bias), distinct winners per batch, and results that are saved before any animation runs.
-- **Stage / presentation mode**: name roulette, winner reveal, batch summary, confetti, synthesized sound effects (Web Audio, no audio files), fullscreen and keyboard shortcuts, optimized for 1920×1080.
+- **Stage / presentation mode**: half wheel of names, winner reveal, batch summary, confetti, synthesized sound effects, music while the wheel turns (built-in or your own file), your own background photo, fullscreen and keyboard shortcuts, optimized for 1920×1080.
 - **Batch draws**: draw 1 to all remaining winners of a prize at once.
 - **Refresh-safe**: reloading the page during or after a draw shows the confirmed result. It never draws again or replays the animation.
 - **Winners history**: search and filters, list or grouped by prize, winner details, audit log, undo last draw, reset a prize, reset all.
 - **Exports**: participants, winners, winners by prize, full event results (Excel), and full JSON backups including images.
 - **Dashboard**: progress per prize, recent winners, readiness checklist, demo event with 60 sample participants and 5 prizes.
+- **Works on phones** (from 360 px wide): bottom navigation, card lists, and a touch-friendly stage in portrait and landscape.
 - **English and Vietnamese** user interface.
 
 ## Requirements
@@ -79,7 +80,7 @@ npm run lint
 
 `npm run samples` regenerates the files in `public/samples/`.
 
-The end-to-end suite (`e2e/`) covers importing the sample workbook and drawing, eligibility rules and exhausted pools, persistence across reloads and undo, several windows at once, all Excel exports plus the backup, and presentation shortcuts and language switching. Every test starts from an empty database and fails on any console error.
+The end-to-end suite (`e2e/`) covers importing the sample workbook and drawing, eligibility rules and exhausted pools, persistence across reloads and undo, several windows at once, all Excel exports plus the backup, presentation shortcuts and language switching, and the main flows on a phone screen. Every test starts from an empty database and fails on any console error.
 
 ## Usage walkthrough
 
@@ -108,13 +109,13 @@ Open **Lucky Draw**. The stage on this page is exactly what the audience sees, a
 
 - pick the current prize (it shows remaining slots and how many people are eligible right now),
 - set **winners per draw** (1 up to all remaining winners), or use **Draw all remaining**,
-- switch sound, volume and reveal speed (normal / fast).
+- switch sound, music, volume, spin time (2–30 s) and reveal speed (normal / fast).
 
-Press **Draw** (or Space). The winners are chosen and saved first. Then the roulette spins and the names are revealed one by one, ending with a summary for multi-winner batches. **Skip** (Enter) jumps straight to the result. If the draw is impossible, the stage explains why (prize complete, disabled, not enough eligible participants) and offers to draw the available number instead.
+Press **Draw** (or Space). The winners are chosen and saved first. Then the wheel spins and the names are revealed one by one, ending with a summary for multi-winner batches. **Skip** (Enter) jumps straight to the result. If the draw is impossible, the stage explains why (prize complete, disabled, not enough eligible participants) and offers to draw the available number instead.
 
 ### 4. Presentation mode
 
-**Open presentation** switches the same tab to the chrome-less `#/stage` view and requests fullscreen. Move the mouse to reveal the way back to the operator view.
+**Open presentation** switches the same tab to the chrome-less `#/stage` view and requests fullscreen. Move the mouse to reveal the way back to the operator view; on touch devices the back button is always visible.
 
 | Key | Action |
 | --- | --- |
@@ -153,7 +154,7 @@ File names follow `<event-slug>_<kind>_<yyyymmdd-hhmm>.xlsx`, for example `year-
 
 ## Random draw algorithm
 
-Winner selection lives in `src/services/draw` and has no UI dependencies. `Math.random` is never used to pick winners. It only drives decorative filler names in the roulette.
+Winner selection lives in `src/services/draw` and has no UI dependencies. `Math.random` is never used to pick winners. It only drives decorative filler names on the wheel.
 
 1. **Random source**: `crypto.getRandomValues(new Uint32Array(1))` gives a uniform 32-bit integer `x` in `[0, 2^32)`.
 2. **Rejection sampling**: to get a uniform integer in `[0, n)`:
@@ -242,10 +243,10 @@ src/
     storage/    IndexedDB, repository, migrations, backup, images
     excel/      parse, mapping, validation, template, sample data
     export/     Excel exports, downloads
-    sound/      Web Audio sound engine
+    sound/      Web Audio sound engine, spin music
   store/        zustand store (persistence, draw lock) and selectors
   i18n/         provider, useT, en/ and vi/ dictionaries
-  hooks/        hotkeys, fullscreen, image URLs
+  hooks/        hotkeys, fullscreen, image URLs, media queries
   components/   common design system, layout, and one folder per page area
   pages/        Dashboard, Participants, Prizes, Lucky Draw, Winners, Settings, Stage
   utils/        ids, dates, strings, cn
@@ -267,5 +268,5 @@ See `filemap.md` for a file-by-file index.
 - **Images** (prize pictures, event logo) are limited to 5 MB each and stored locally in IndexedDB.
 - **Audio** starts only after a user gesture (browser autoplay policy). The first click or key press on the stage unlocks it.
 - **Fullscreen** also requires a user gesture: use the button or press F.
-- **Admin UI** is designed for screens at least 1024 px wide. The stage is responsive and optimized for 1920×1080.
+- **Screen sizes**: the app works from 360 px wide. The stage is optimized for 1920×1080.
 - **Safari** may evict IndexedDB data of sites that have not been visited for a while (and in private windows data is discarded). Keep a backup.

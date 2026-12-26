@@ -1,14 +1,15 @@
-// Web Audio sound engine (SPEC §3 services/sound). Every sound is synthesized: no audio files.
+// Web Audio sound engine (SPEC §3 services/sound). Sounds are synthesized; the music is a track from ./music.
 //
 // The AudioContext is created lazily inside `unlock()`, which callers invoke from a user
 // gesture (draw click / key press) to satisfy browser autoplay rules. Every method is a
 // safe no-op while locked, while disabled, or when Web Audio is unavailable (jsdom).
 // Randomness here is purely decorative (tick pitch, sparkle timing); it never touches draws.
+import type { MusicTrack } from './music'
 
 export interface SoundEngine {
   /** Creates/resumes the AudioContext. Call from a user gesture. */
   unlock(): void
-  /** Disabling also stops the roll immediately. */
+  /** Disabling also stops the roll and the music. */
   setEnabled(enabled: boolean): void
   /** Master volume 0..1. */
   setVolume(volume: number): void
@@ -20,6 +21,12 @@ export interface SoundEngine {
   setRollRate(ticksPerSecond: number): void
   /** Stops the roll immediately, including ticks already scheduled. */
   stopRoll(): void
+  /** The music startMusic() plays; undefined for none. */
+  setMusic(track: MusicTrack | undefined): void
+  /** Plays the music from its start, repeating until stopMusic(). A track set later joins in. */
+  startMusic(): void
+  /** Fades the music out. */
+  stopMusic(): void
   /** Warm bell chord for a winner reveal. */
   playReveal(): void
   /** Gentle shimmering arpeggio after a confirmed result. */
@@ -42,6 +49,7 @@ const MAX_TICK_RATE = 40
 const LOOKAHEAD_S = 0.1
 const SCHEDULER_MS = 25
 const SILENT = 0.0001
+const MUSIC_GAIN = 0.5
 
 function clamp01(v: number): number {
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0
@@ -65,6 +73,11 @@ export function createSoundEngine(options: SoundEngineOptions = {}): SoundEngine
   let nextTick = 0
   let rollBus: GainNode | undefined
   let schedulerId: ReturnType<typeof setInterval> | undefined
+
+  // music state
+  let track: MusicTrack | undefined
+  let musicWanted = false
+  let music: { source: AudioBufferSourceNode; gain: GainNode } | undefined
 
   const createContext =
     options.createContext ??
@@ -176,6 +189,35 @@ export function createSoundEngine(options: SoundEngineOptions = {}): SoundEngine
     rollBus = undefined
   }
 
+  function playMusic(): void {
+    const c = live()
+    if (!c || !master || !track || !musicWanted || music) return
+    const source = c.createBufferSource()
+    source.buffer = track.buffer
+    source.loop = true
+    source.loopStart = track.loopStart ?? 0
+    source.loopEnd = track.loopEnd ?? 0 // 0: the end of the buffer
+    const gain = c.createGain()
+    gain.gain.value = MUSIC_GAIN
+    source.connect(gain)
+    gain.connect(master)
+    source.start()
+    music = { source, gain }
+  }
+
+  function fadeMusic(): void {
+    if (!music || !ctx) return
+    const { source, gain } = music
+    music = undefined
+    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12)
+    source.stop(ctx.currentTime + 0.7)
+  }
+
+  function stopMusic(): void {
+    musicWanted = false
+    fadeMusic()
+  }
+
   return {
     get unlocked() {
       return ctx !== undefined
@@ -207,7 +249,10 @@ export function createSoundEngine(options: SoundEngineOptions = {}): SoundEngine
 
     setEnabled(next) {
       enabled = next
-      if (!next) stopRoll()
+      if (!next) {
+        stopRoll()
+        stopMusic()
+      }
       applyMasterGain()
     },
 
@@ -262,6 +307,21 @@ export function createSoundEngine(options: SoundEngineOptions = {}): SoundEngine
 
     stopRoll,
 
+    setMusic(next) {
+      if (next === track) return
+      fadeMusic()
+      track = next
+      playMusic()
+    },
+
+    startMusic() {
+      fadeMusic()
+      musicWanted = true
+      playMusic()
+    },
+
+    stopMusic,
+
     playReveal() {
       const c = live()
       if (!c || !master) return
@@ -312,6 +372,7 @@ export function createSoundEngine(options: SoundEngineOptions = {}): SoundEngine
 
     dispose() {
       stopRoll()
+      stopMusic()
       const c = ctx
       ctx = undefined
       master = undefined

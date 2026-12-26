@@ -3,17 +3,22 @@ import { Button, EmptyState } from '@/components/common'
 import { PageHeader } from '@/components/layout'
 import { LastBatchCard, PresentationSettings, PrizeSelectorList, ShortcutsCard, Stage } from '@/components/lucky-draw'
 import { useFullscreen } from '@/hooks/useFullscreen'
+import { useCompactLayout, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useT } from '@/i18n'
 import { Link, navigate } from '@/router'
 import { useEventStore } from '@/store/eventStore'
 
 const linkButton =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-gold px-4 text-sm font-medium text-gold transition-colors duration-200 ease-out hover:bg-gold/10'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-primary transition-colors duration-200 ease-out hover:bg-surface-2'
 
 export default function LuckyDrawPage() {
   const t = useT('draw')
   const tc = useT('common')
   const fullscreen = useFullscreen()
+  const compact = useCompactLayout()
+  const coarse = useMediaQuery('(pointer: coarse)')
+  const anyFine = useMediaQuery('(any-pointer: fine)')
+  const touchOnly = coarse && !anyFine
   const participantCount = useEventStore((s) => s.data.participants.length)
   const prizeCount = useEventStore((s) => s.data.prizes.length)
   const lastSaveError = useEventStore((s) => s.lastSaveError)
@@ -28,12 +33,20 @@ export default function LuckyDrawPage() {
   return (
     <>
       <PageHeader
-        eyebrow={tc('appName')}
+        // Compact: one short row, so the whole stage with its Draw button is on the first screen.
+        eyebrow={compact ? undefined : tc('appName')}
         title={t('title')}
-        description={t('description')}
+        description={compact ? undefined : t('description')}
         actions={
-          <Button variant="primary" icon={<MonitorPlay aria-hidden />} onClick={openPresentation}>
-            {t('openPresentation')}
+          <Button
+            variant="primary"
+            size={compact ? 'sm' : 'md'}
+            className={compact ? 'pointer-coarse:h-11' : undefined}
+            icon={<MonitorPlay aria-hidden className={compact ? 'max-[430px]:hidden' : undefined} />}
+            aria-label={compact ? t('openPresentation') : undefined}
+            onClick={openPresentation}
+          >
+            {compact ? t('present') : t('openPresentation')}
           </Button>
         }
       />
@@ -41,7 +54,7 @@ export default function LuckyDrawPage() {
       {lastSaveError ? (
         <div
           role="alert"
-          className="mb-6 flex items-start gap-3 rounded-sm border border-danger/50 bg-danger/[0.06] px-4 py-3 text-sm text-fg"
+          className="mb-6 flex items-start gap-3 rounded-control border border-danger/50 bg-danger/[0.06] px-4 py-3 text-sm text-fg"
         >
           <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <span>{t('saveErrorBanner')}</span>
@@ -77,15 +90,16 @@ export default function LuckyDrawPage() {
         </div>
       ) : (
         <>
-          <div className="aspect-video w-full overflow-hidden rounded-sm border border-line shadow-[0_0_40px_rgb(212_175_55/0.12)]">
+          {/* 15rem: top bar, page heading and bottom navigation around the stage on a phone. */}
+          <div className="h-[clamp(460px,calc(100dvh-15rem),640px)] w-full overflow-hidden rounded-card border border-line shadow-card lg:aspect-video lg:h-auto lg:min-h-[460px] phone-landscape:h-[max(300px,calc(100dvh-6.75rem))]">
             <Stage presentation={false} />
           </div>
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <PrizeSelectorList />
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6">
               <PresentationSettings />
               <LastBatchCard />
-              <ShortcutsCard />
+              {touchOnly ? null : <ShortcutsCard />}
             </div>
           </div>
         </>

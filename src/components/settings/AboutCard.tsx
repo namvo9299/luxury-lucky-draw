@@ -8,14 +8,14 @@ export function AboutCard() {
   const tc = useT('common')
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('aboutTitle')}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="max-lg:px-4 max-lg:pb-4">
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4">
             <dt className="text-muted">{t('aboutApp')}</dt>
-            <dd className="text-fg">{tc('appName')}</dd>
+            <dd className="text-right text-fg">{tc('appName')}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted">{t('aboutVersion')}</dt>

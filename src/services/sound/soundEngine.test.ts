@@ -12,6 +12,7 @@ function fakeContext() {
   })
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() })
   const oscillators: unknown[] = []
+  const sources: Array<{ start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; loop?: boolean; buffer: unknown }> = []
   const gains: Array<{ gain: ReturnType<typeof param> }> = []
   const ctx = {
     state: 'running' as AudioContextState,
@@ -28,14 +29,18 @@ function fakeContext() {
       oscillators.push(o)
       return o
     },
-    createBufferSource: () => ({ ...node(), buffer: null, start: vi.fn(), stop: vi.fn() }),
+    createBufferSource: () => {
+      const s = { ...node(), buffer: null, start: vi.fn(), stop: vi.fn() }
+      sources.push(s)
+      return s
+    },
     createBiquadFilter: () => ({ ...node(), type: 'lowpass', Q: param(), frequency: param() }),
     createDynamicsCompressor: () => ({ ...node(), threshold: param(), ratio: param() }),
     createBuffer: (_c: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
     resume: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
   }
-  return { ctx, oscillators, gains }
+  return { ctx, oscillators, gains, sources }
 }
 
 describe('soundEngine', () => {
@@ -121,6 +126,51 @@ describe('soundEngine', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  describe('music', () => {
+    const track = () => ({ buffer: {} as AudioBuffer, loopStart: 1, loopEnd: 2 })
+    function setup() {
+      const { ctx, sources } = fakeContext()
+      const engine = createSoundEngine({ createContext: () => ctx as unknown as AudioContext })
+      engine.unlock()
+      return { engine, sources }
+    }
+
+    it('repeats the track from start to stop', () => {
+      const { engine, sources } = setup()
+      const t = track()
+      engine.setMusic(t)
+      expect(sources).toHaveLength(0)
+      engine.startMusic()
+      expect(sources).toHaveLength(1)
+      expect(sources[0]).toMatchObject({ buffer: t.buffer, loop: true, loopStart: 1, loopEnd: 2 })
+      expect(sources[0]?.start).toHaveBeenCalledTimes(1)
+      engine.stopMusic()
+      expect(sources[0]?.stop).toHaveBeenCalledTimes(1)
+      engine.stopMusic()
+      expect(sources[0]?.stop).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets a track that loads late join in, but not after the stop', () => {
+      const { engine, sources } = setup()
+      engine.startMusic()
+      engine.setMusic(track())
+      expect(sources).toHaveLength(1)
+      engine.stopMusic()
+      engine.setMusic(track())
+      expect(sources).toHaveLength(1)
+    })
+
+    it('stops when the sound is turned off and stays off', () => {
+      const { engine, sources } = setup()
+      engine.setMusic(track())
+      engine.startMusic()
+      engine.setEnabled(false)
+      expect(sources[0]?.stop).toHaveBeenCalled()
+      engine.setEnabled(true)
+      expect(sources).toHaveLength(1)
+    })
   })
 
   it('getSoundEngine returns a singleton', () => {

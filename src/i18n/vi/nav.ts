@@ -11,5 +11,9 @@ export default {
   presentation: 'Trình chiếu',
   language: 'Ngôn ngữ',
   mainNavigation: 'Điều hướng chính',
+  participantsShort: 'Tham gia',
+  luckyDrawShort: 'Bốc thăm',
+  winnersShort: 'Người trúng',
+  more: 'Thêm',
   defaultEventName: 'Tiệc Tất Niên',
 } satisfies TranslationOf<typeof en>

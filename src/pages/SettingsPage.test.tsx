@@ -30,6 +30,31 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Quota exceeded.')
   })
 
+  it('sets the spin time, the background and the music', async () => {
+    const user = userEvent.setup()
+    renderWithI18n(<SettingsPage />)
+    act(() => screen.getByRole('slider', { name: 'Spin time' }).focus())
+    await user.keyboard('{ArrowRight}')
+    expect(state().prefs.spinSeconds).toBe(5)
+    expect(screen.getByTestId('spin-seconds')).toHaveTextContent('5 s')
+
+    await user.upload(screen.getByLabelText('Stage background'), new File(['x'], 'office.png', { type: 'image/png' }))
+    expect(await screen.findByRole('button', { name: 'Remove image' })).toBeInTheDocument()
+    expect(state().event.backgroundImageId).toBeDefined()
+
+    expect(screen.getByTestId('music-name')).toHaveTextContent('Built-in music')
+    await user.upload(screen.getByLabelText('Upload music'), new File(['x'], 'song.mp3', { type: 'audio/mpeg' }))
+    await waitFor(() => expect(screen.getByTestId('music-name')).toHaveTextContent('song.mp3'))
+    const remove = screen.getByRole('button', { name: 'Use built-in music' })
+    await waitFor(() => expect(remove).toBeEnabled())
+    await user.click(remove)
+    await waitFor(() => expect(state().event.musicId).toBeUndefined())
+
+    await user.click(screen.getByRole('switch', { name: 'Music while spinning' }))
+    expect(state().prefs.musicOn).toBe(false)
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled()
+  })
+
   it('saves the event name on blur and persists it', async () => {
     const user = userEvent.setup()
     renderWithI18n(<SettingsPage />)

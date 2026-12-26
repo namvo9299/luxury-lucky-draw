@@ -1,13 +1,13 @@
 # Luxury Lucky Draw — Specification
 
-Local-only (no backend, no auth) lucky draw web app for corporate events. Premium gala look, correct and reliable draws.
+Local-only (no backend, no auth) lucky draw web app for corporate events. Bright, modern look; correct and reliable draws.
 
 ## 1. Goals / non-goals
-Goals: Excel participant import with column mapping; multiple prizes with per-prize eligibility; cryptographically random, unbiased draw engine independent of UI; refresh-safe persistence; stage presentation mode with animation + synthesized sound; winner history, undo/reset, Excel exports; EN/VI UI.
-Non-goals: multi-user sync, server storage, authentication, external APIs, mobile-first admin (admin works ≥1024px; stage is responsive, optimized for 1920×1080).
+Goals: Excel participant import with column mapping; multiple prizes with per-prize eligibility; cryptographically random, unbiased draw engine independent of UI; refresh-safe persistence; stage presentation mode with animation + synthesized sound; winner history, undo/reset, Excel exports; EN/VI UI; the whole app usable on phones from 360px, the stage optimized for 1920×1080.
+Non-goals: multi-user sync, server storage, authentication, external APIs.
 
 ## 2. Stack
-Vite 8, React 19, TypeScript 6 strict (`noUncheckedIndexedAccess` on), Tailwind CSS v4 (`@tailwindcss/vite`), Radix primitives (dialog, select, switch, slider, dropdown-menu) wrapped as own shadcn-style components, `lucide-react`, `motion` (import from `motion/react`), `zustand`, SheetJS `xlsx` from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, `idb`, `@fontsource/cormorant-garamond` + `@fontsource/be-vietnam-pro`. Tests: Vitest + @testing-library/react + jsdom + fake-indexeddb; Playwright (chromium).
+Vite 8, React 19, TypeScript 6 strict (`noUncheckedIndexedAccess` on), Tailwind CSS v4 (`@tailwindcss/vite`), Radix primitives (dialog, select, switch, slider, dropdown-menu) wrapped as own shadcn-style components, `lucide-react`, `motion` (import from `motion/react`), `zustand`, SheetJS `xlsx` from `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, `idb`, `@fontsource/saira` + `@fontsource/be-vietnam-pro`. Tests: Vitest + @testing-library/react + jsdom + fake-indexeddb; Playwright (chromium).
 
 ## 3. Architecture
 ```
@@ -19,10 +19,10 @@ src/
     storage/        db.ts (IndexedDB), repository.ts, migrations.ts, backup.ts, images.ts
     excel/          parse.ts, mapping.ts, validate.ts, template.ts, sample.ts
     export/         exports.ts (participants, winners, by-prize, full results), download.ts
-    sound/          soundEngine.ts (Web Audio synthesis)
+    sound/          soundEngine.ts (Web Audio synthesis), music.ts (built-in loop, decoding of an own file)
   store/            zustand store: state + actions calling services; persistence subscription; draw lock
   i18n/             provider, useT(), en/*.ts + vi/*.ts per area namespace
-  hooks/            useHotkeys, useFullscreen, useImageUrl, ...
+  hooks/            useHotkeys, useFullscreen, useImageUrl, useMediaQuery, ...
   components/common|layout|dashboard|participants|prizes|lucky-draw|winners|settings
   pages/            DashboardPage, ParticipantsPage, PrizesPage, LuckyDrawPage, WinnersPage, SettingsPage, StagePage
   utils/            ids, dates, strings (normalize), cn
@@ -41,8 +41,8 @@ interface WinnerSnapshot { employeeId?: string; fullName: string; department?: s
 interface WinnerRecord { id: ID; prizeId: ID; prizeName: string; participantId: ID; snapshot: WinnerSnapshot; batchId: ID; sequence: number; drawnAt: string }
 interface AuditEntry { id: ID; at: string; action: AuditAction; detail: string }
 // AuditAction: 'draw'|'undo'|'reset-prize'|'reset-all'|'new-event'|'import-participants'|'import-backup'|'participant-delete'|'prize-delete'|...
-interface EventInfo { name: string; subtitle: string; logoImageId?: ID; welcomeMessage: string; showWelcome: boolean }
-interface Prefs { lang: 'en'|'vi'; soundOn: boolean; volume: number /*0..1*/; revealSpeed: 'normal'|'fast' }
+interface EventInfo { name: string; subtitle: string; logoImageId?: ID; backgroundImageId?: ID; musicId?: ID; musicName?: string; welcomeMessage: string; showWelcome: boolean }
+interface Prefs { lang: 'en'|'vi'; soundOn: boolean; volume: number /*0..1*/; musicOn: boolean; spinSeconds: number /*2..30*/; revealSpeed: 'normal'|'fast' }
 interface EventState { schemaVersion: number; event: EventInfo; participants: Participant[]; prizes: Prize[]; winners: WinnerRecord[]; audit: AuditEntry[]; prefs: Prefs; currentPrizeId?: ID; nextSequence: number }
 ```
 Derived (never stored): prize remaining = quantity − winners for prize; status = `not-started | in-progress | complete | disabled`.
@@ -87,12 +87,41 @@ Deleting a participant who has wins keeps their winner records (snapshot). Delet
 - Sample data: 60 Vietnamese-named participants across IT, HR, QA, Finance, Sales, Marketing; sample prizes: Grand 1 (allow), First 2 (exclude), Second 5 (exclude), Third 10 (allow), Consolation 20 (allow).
 
 ## 9. Design system
-Palette tokens (Tailwind v4 `@theme`): `--color-ink: #080808`, `--color-panel: #121212`, `--color-panel-2: #1a1a1a`, `--color-gold: #D4AF37`, `--color-champagne: #F5D98E`, `--color-gold-dark: #8C6B20`, `--color-fg: #FFFFFF`, `--color-muted: #A1A1AA`, hairline `--color-line: rgb(212 175 55 / 0.18)`, `--color-danger: #E5484D`, `--color-success: #4CC38A`.
-Fonts: display `Cormorant Garamond` (500/600, titles, prize names, winner names); UI `Be Vietnam Pro` (400/500). Uppercase + `tracking-[0.3em]` only for small eyebrow labels.
-Metallic gold text: `bg-gradient-to-b from-champagne via-gold to-gold-dark bg-clip-text text-transparent` — used sparingly (titles, winner name). Corners: `rounded-sm` (2–4px) on cards/buttons; no large radii. Borders: 1px `line`; hover → `gold/40`. Shadows: only soft gold glow `0 0 40px rgb(212 175 55 / 0.12)` on featured elements. Buttons: primary = gold border + gold text, hover fills `gold/10`; solid gold variant only for the stage Draw button and confirm actions. Focus ring: 1px champagne outline offset 2px.
-Admin layout: fixed left nav 240px (`panel`, right hairline), logo + event name on top, nav items with lucide icons, active = gold text + 2px gold left bar; content area max-w 1400px, page header (eyebrow + serif H1 + actions right). Tables: hairline row dividers, no zebra, sticky header.
-Stage (`#/stage` chrome-less, also embedded in LuckyDrawPage with operator panel): see PLAN task 8.
-Motion: 200–300 ms ease-out for UI; `prefers-reduced-motion` disables particles/confetti and shortens reveal.
+Bright "Modern Tech" look: light canvas, white cards, one strong blue, three playful accents on the wheel. Tokens live in `src/index.css` (Tailwind v4 `@theme static`, so canvas code can read them); components use only token classes.
+
+| Token (`--color-*`) | Value | Use |
+|---|---|---|
+| `canvas` / `surface` / `surface-2` | `#F3F7FF` / `#FFFFFF` / `#E8EFFF` | page, cards and dialogs, secondary areas |
+| `fg` / `muted` / `line` | `#0B1B3B` / `#506080` / `#D3DEF5` | text, secondary text, 1px borders |
+| `primary` / `primary-strong` / `on-primary` | `#1F5BFF` / `#1849D6` / `#FFFFFF` | main actions, selected items |
+| `sun` / `aqua` / `coral` | `#FFC629` / `#00C2D1` / `#FF6B5E` | wheel, confetti, stat icons: fills only, never text on a light background |
+| `on-sun` / `on-aqua` / `on-coral` | `#3A2A00` / `#00333A` / `#3D0A05` | text on those fills |
+| `danger` / `success` | `#C42036` / `#0A7547` | states |
+
+- Fonts: `font-display` = Saira 600/700 (titles, prize and winner names, numbers); `font-sans` = Be Vietnam Pro 400/500/600. Solid colors, no gradient text; no uppercase or wide-tracked labels.
+- Shape: `rounded-control` 10px (buttons, fields, badges), `rounded-card` 14px (cards, dialogs). `shadow-card` only on raised elements (featured cards, dialogs, the stage frame). Focus ring: 2px `primary` outline, offset 2px.
+- Buttons: `solid` (blue fill: Draw, main action of a page or dialog), `primary` (white, blue text, `line` border), `ghost`, `danger`. Sizes 32/40/48px.
+- Motion: 200–300 ms ease-out for UI. `prefers-reduced-motion`: no confetti, no sliding, the wheel does not turn.
+
+**Half wheel** (`HalfWheel`, `wheelGeometry`)
+- Decorative: the winner is saved before the spin (§7), and the wheel only lands on that name. Filler names are a shuffled sample of the eligible pool.
+- Only the upper part of a large wheel shows, with a fixed pointer at 12 o'clock: about 7 names in landscape, 3–5 on an upright phone, where the sides are cropped. The hub shows the running name, then the winner.
+- 8 recycled slots whatever the number of participants. A slot gets its name while out of sight and keeps it until it leaves; nothing visible is renamed.
+- Frames write transforms and texts straight to the DOM (no React state). The spin takes `prefs.spinSeconds`: full speed, then an ease-out cubic over the last 6 s at most, so a long spin does not crawl at the end; its speed drives the tick sound (`onRate`). Idle: slow drift. Landing: the winning slot moves out (`data-winner`), the others dim.
+- Skip runs out quickly to the winner. In a batch the wheel spins once, moves on to each further winner, and the summary grid follows.
+- Reduced motion: the wheel stands still; the winner's name fades in.
+
+**Background and music**: an own photo (`event.backgroundImageId`, scaled to 2560px) lies behind the wheel; header, control bar and covers get a light veil so text stays readable. Music plays during `spinning` only: the own file (`event.musicId`, first 40 s, repeated if shorter) or the built-in synthesized loop. Both files live in the `images` store and in backups.
+
+**Stage** (`/stage` without app chrome, also embedded in the Lucky Draw page): three bands: header (event, prize, sound, fullscreen), wheel, control bar (notice or Skip, Draw, winners per draw). It is a size container, so the layout follows its own size (`@…/stage`), not the window's. The audience view hides the operator controls unless the pointer is coarse; then the exit button, Skip and winners per draw are always shown and hints say "Tap". Screens above 1920×1080 are zoomed to keep the proportions.
+
+**Responsive rules** (usable from 360px)
+- From 1024px: fixed 240px sidebar, tables, content up to 1400px wide. Below ("compact", `useCompactLayout`): 56px top bar and a bottom navigation (Dashboard, Participants, Lucky Draw, Winners, More; the More sheet holds Prizes, Settings, Presentation and language). Only one navigation is rendered.
+- Compact lists use `RecordList`/`RecordCard` instead of tables.
+- Below 640px dialogs are bottom sheets (max 90dvh, scrolling body). Action rows stay in sight through `footer` or, inside a form, `DialogActions`. Closing a dialog returns the focus to the control that opened it.
+- Coarse pointers: main controls at least 44px, small ones 40px. Text fields use 16px text on phones and touch devices, so iOS does not zoom in.
+- Full-height layouts use `dvh` and pad for `env(safe-area-inset-*)`. A phone held sideways has its own variant (`phone-landscape`).
+- Toasts: bottom right; at the top on compact (under the top bar, on `/stage` under the stage header), so they never cover the bottom navigation, sheet buttons or Draw.
 
 ## 10. Keyboard shortcuts
 Space = draw (stage only), F = fullscreen toggle, Esc = exit fullscreen (browser default) / close overlays, M = toggle sound. Ignored when target is input/textarea/select/contenteditable or a dialog is open.

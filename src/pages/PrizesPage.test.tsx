@@ -5,6 +5,7 @@ import { SAMPLE_PRIZES } from '@/services/excel/sample'
 import { useEventStore } from '@/store/eventStore'
 import { selectPrizesSorted } from '@/store/selectors'
 import { makeParticipant } from '@/tests/fixtures'
+import { COMPACT_QUERY, mockMatchMedia } from '@/tests/matchMedia'
 import type { PrizeInput } from '@/services/draw'
 
 const store = () => useEventStore.getState()
@@ -206,5 +207,46 @@ describe('PrizesPage', () => {
     expect(within(dialog).queryByLabelText(/to confirm/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Delete prize' }))
     await waitFor(() => expect(store().data.prizes).toHaveLength(0))
+  })
+})
+
+describe('PrizesPage on a compact layout', () => {
+  let media: ReturnType<typeof mockMatchMedia>
+
+  beforeEach(async () => {
+    media = mockMatchMedia(COMPACT_QUERY)
+    await act(async () => {
+      await store().hydrate()
+      await store().resetApplication()
+    })
+  })
+  afterEach(() => media.restore())
+
+  it('reorders cards with the move buttons, keeping focus on the moved prize', async () => {
+    const user = userEvent.setup()
+    seedPrize({ name: 'A' })
+    seedPrize({ name: 'B' })
+    seedPrize({ name: 'C' })
+    render(<PrizesPage />)
+    expect(screen.getByRole('listitem', { name: 'A' })).not.toHaveAttribute('draggable', 'true')
+    expect(screen.getByRole('button', { name: 'Move A up' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Move C up' }))
+    expect(prizeNames()).toEqual(['A', 'C', 'B'])
+    expect(screen.getByRole('button', { name: 'Move C up' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Move A down' }))
+    expect(selectPrizesSorted(store().data).map((p) => p.name)).toEqual(['C', 'A', 'B'])
+  })
+
+  it('offers enable, draw, edit and delete on the card', async () => {
+    const user = userEvent.setup()
+    seedPrize({ name: 'Phone' })
+    render(<PrizesPage />)
+    const card = screen.getByRole('listitem', { name: 'Phone' })
+    expect(within(card).getByRole('button', { name: 'Edit Phone' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Delete Phone' })).toBeInTheDocument()
+    expect(within(card).getByRole('progressbar', { name: 'Draw progress for Phone' })).toBeInTheDocument()
+    await user.click(within(card).getByRole('switch', { name: 'Enable Phone' }))
+    expect(within(card).getByRole('button', { name: 'Draw this prize' })).toBeDisabled()
   })
 })

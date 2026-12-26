@@ -1,17 +1,18 @@
 import { forwardRef, type InputHTMLAttributes, type LabelHTMLAttributes, type HTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/utils/cn'
 
+// 16px text on phones and touch devices: iOS zooms into fields with smaller text.
 const fieldBase =
-  'w-full rounded-sm border border-line bg-ink px-3 text-sm text-fg placeholder:text-muted/60 ' +
-  'transition-colors duration-200 ease-out hover:border-gold/40 focus:border-gold/60 focus:outline-none ' +
+  'w-full rounded-control border border-line bg-surface px-3 text-base text-fg sm:text-sm pointer-coarse:text-base placeholder:text-muted ' +
+  'transition-colors duration-200 ease-out hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none ' +
   'focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 ' +
-  'aria-[invalid=true]:border-danger/70'
+  'aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, type = 'text', ...props },
   ref,
 ) {
-  return <input ref={ref} type={type} className={cn(fieldBase, 'h-10', className)} {...props} />
+  return <input ref={ref} type={type} className={cn(fieldBase, 'h-10 pointer-coarse:h-11', className)} {...props} />
 })
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(

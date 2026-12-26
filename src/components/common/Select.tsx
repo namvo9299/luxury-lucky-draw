@@ -28,9 +28,9 @@ export function Select({ options, placeholder, className, id, 'aria-label': aria
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between gap-2 rounded-sm border border-line bg-ink px-3 text-sm text-fg',
-          'transition-colors duration-200 ease-out hover:border-gold/40 focus:border-gold/60 focus:outline-none',
-          'data-[placeholder]:text-muted/60 disabled:cursor-not-allowed disabled:opacity-40',
+          'inline-flex h-10 pointer-coarse:h-11 w-full items-center justify-between gap-2 rounded-control border border-line bg-surface px-3 text-base text-fg sm:text-sm pointer-coarse:text-base [&>span:first-child]:truncate',
+          'transition-colors duration-200 ease-out hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none',
+          'data-[placeholder]:text-muted disabled:cursor-not-allowed disabled:opacity-40',
           className,
         )}
       >
@@ -43,7 +43,7 @@ export function Select({ options, placeholder, className, id, 'aria-label': aria
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-sm border border-line bg-panel-2 shadow-xl shadow-black/60"
+          className="z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-content-available-width)] overflow-hidden rounded-card border border-line bg-surface shadow-xl shadow-fg/15"
         >
           <SelectPrimitive.Viewport className="p-1">
             {options.map((opt) => (
@@ -52,13 +52,13 @@ export function Select({ options, placeholder, className, id, 'aria-label': aria
                 value={opt.value}
                 disabled={opt.disabled}
                 className={cn(
-                  'relative flex h-9 cursor-pointer select-none items-center rounded-sm pr-3 pl-8 text-sm text-fg outline-none',
-                  'data-[highlighted]:bg-gold/10 data-[highlighted]:text-champagne',
+                  'relative flex min-h-9 cursor-pointer select-none items-center rounded-control py-1.5 pr-3 pl-8 pointer-coarse:min-h-11 text-sm text-fg outline-none',
+                  'data-[highlighted]:bg-surface-2 data-[highlighted]:text-primary-strong',
                   'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',
                 )}
               >
                 <SelectPrimitive.ItemIndicator className="absolute left-2.5 inline-flex items-center">
-                  <Check aria-hidden className="size-3.5 text-gold" />
+                  <Check aria-hidden className="size-3.5 text-primary" />
                 </SelectPrimitive.ItemIndicator>
                 <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
               </SelectPrimitive.Item>

@@ -59,6 +59,25 @@ export function sortParticipants(list: readonly Participant[], sort: SortState |
   return copy
 }
 
+export const SORT_OPTIONS = ['name-asc', 'name-desc', 'employeeId-asc', 'employeeId-desc'] as const
+export type SortOption = (typeof SORT_OPTIONS)[number]
+
+/** Sort state for a value of the compact layout's sort select; anything else means unsorted. */
+export function sortFromOption(value: string): SortState | null {
+  switch (value) {
+    case 'name-asc':
+      return { key: 'name', dir: 'asc' }
+    case 'name-desc':
+      return { key: 'name', dir: 'desc' }
+    case 'employeeId-asc':
+      return { key: 'employeeId', dir: 'asc' }
+    case 'employeeId-desc':
+      return { key: 'employeeId', dir: 'desc' }
+    default:
+      return null
+  }
+}
+
 /** Next sort when a header is clicked: asc → desc → off. */
 export function nextSort(current: SortState | null, key: SortKey): SortState | null {
   if (current === null || current.key !== key) return { key, dir: 'asc' }

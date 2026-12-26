@@ -125,11 +125,11 @@ describe('loadInitialState', () => {
 describe('backup', () => {
   function stateWithImages() {
     const s = makeState(2, [makePrize('p1', 1, 'allow-previous', { imageId: 'img:prize' }), makePrize('p2', 1, 'allow-previous')])
-    return { ...s, event: { ...s.event, logoImageId: 'img:logo' } }
+    return { ...s, event: { ...s.event, logoImageId: 'img:logo', backgroundImageId: 'img:bg', musicId: 'img:music' } }
   }
 
   it('lists referenced image ids', () => {
-    expect(referencedImageIds(stateWithImages()).sort()).toEqual(['img:logo', 'img:prize'])
+    expect(referencedImageIds(stateWithImages()).sort()).toEqual(['img:bg', 'img:logo', 'img:music', 'img:prize'])
   })
 
   it('round-trips state and referenced images (bytes and ids), skipping unreferenced images', async () => {

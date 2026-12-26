@@ -27,7 +27,7 @@ export const THead = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTabl
   { className, ...props },
   ref,
 ) {
-  return <thead ref={ref} className={cn('sticky top-0 z-10 bg-panel', className)} {...props} />
+  return <thead ref={ref} className={cn('sticky top-0 z-10 bg-surface', className)} {...props} />
 })
 
 export const TBody = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSectionElement>>(function TBody(
@@ -44,7 +44,7 @@ export const TR = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowEle
   return (
     <tr
       ref={ref}
-      className={cn('border-b border-line transition-colors duration-150 [tbody>&]:hover:bg-white/[0.02]', className)}
+      className={cn('border-b border-line transition-colors duration-150 [tbody>&]:hover:bg-fg/[0.03]', className)}
       {...props}
     />
   )
@@ -59,7 +59,7 @@ export const TH = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLTableCel
       ref={ref}
       scope={scope}
       className={cn(
-        'h-10 px-4 align-middle text-[11px] font-medium uppercase tracking-[0.2em] whitespace-nowrap text-muted',
+        'h-10 px-4 align-middle text-xs font-medium whitespace-nowrap text-muted',
         className,
       )}
       {...props}

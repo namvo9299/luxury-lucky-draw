@@ -51,19 +51,34 @@ export const test = base.extend<{ errors: string[] }>({
 
 export { expect }
 
+/** Taps on a touch device, clicks elsewhere. */
+export async function press(target: Locator): Promise<void> {
+  const touch = await target.page().evaluate(() => window.matchMedia('(pointer: coarse)').matches)
+  await (touch ? target.tap() : target.click())
+}
+
 export function nav(page: Page, name: string): Locator {
   return page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name, exact: true })
 }
 
+/** Follows the main navigation; on a phone the pages outside the bottom bar are in its More sheet. */
 export async function goTo(page: Page, name: string, heading = name): Promise<void> {
-  await nav(page, name).click()
+  const more = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'More' })
+  if ((await more.count()) > 0 && (await nav(page, name).count()) === 0) {
+    await press(more)
+    const sheet = page.getByRole('dialog', { name: 'More' })
+    await press(sheet.getByRole('link', { name, exact: true }))
+    await expect(sheet).toBeHidden()
+  } else {
+    await press(nav(page, name))
+  }
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
 }
 
 /** Dashboard first-run panel → Load demo event (60 participants, 5 prizes). */
 export async function loadDemo(page: Page): Promise<void> {
   await goTo(page, 'Dashboard')
-  await page.getByRole('button', { name: 'Load demo event' }).click()
+  await press(page.getByRole('button', { name: 'Load demo event' }))
   await expect(page.getByText('Demo event loaded: 60 participants, 5 prizes')).toBeVisible()
 }
 
@@ -78,7 +93,7 @@ export function drawButton(page: Page): Locator {
 /** Selects a prize in the operator panel (Lucky Draw page). */
 export async function selectPrize(page: Page, name: string): Promise<void> {
   const button = page.getByTestId('prize-list').getByRole('button', { name: new RegExp(`^${name}`) })
-  await button.click()
+  await press(button)
   await expect(button).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('stage-prize')).toHaveText(name)
 }
@@ -91,18 +106,45 @@ export async function setBatchSize(page: Page, n: number): Promise<void> {
   for (let i = 0; i < 50; i++) {
     const value = Number(await output.textContent())
     if (value === n) return
-    await st.getByRole('button', { name: value < n ? 'More winners' : 'Fewer winners' }).click()
+    await press(st.getByRole('button', { name: value < n ? 'More winners' : 'Fewer winners' }))
   }
   await expect(output).toHaveText(String(n))
 }
 
-/** Clicks Draw, waits for the reveal to start, skips it with Enter and waits for the end state. */
+/** Draws, waits for the reveal to start, skips it (Enter, or the Skip button by touch) and waits for the end state. */
 export async function drawAndSkip(page: Page, expectedPhase: 'confirmed' | 'summary'): Promise<void> {
   const st = stage(page)
-  await drawButton(page).click()
+  const touch = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)
+  await press(drawButton(page))
   await expect(st).toHaveAttribute('data-phase', /spinning|revealing/)
-  await page.keyboard.press('Enter')
+  if (touch) await st.getByRole('button', { name: 'Skip' }).tap()
+  else await page.keyboard.press('Enter')
   await expect(st).toHaveAttribute('data-phase', expectedPhase)
+}
+
+/**
+ * Draws one winner and lets the whole reveal play. The wheel must have stopped with the shown
+ * winner under its pointer. Returns the winner's name.
+ */
+export async function drawToTheEnd(page: Page): Promise<string> {
+  const st = stage(page)
+  await press(drawButton(page))
+  await expect(st).toHaveAttribute('data-phase', 'spinning')
+  await expect(st).toHaveAttribute('data-phase', 'confirmed', { timeout: 15_000 })
+  const winner = (await st.getByTestId('winner-name').innerText()).replace(/\s+/g, ' ').trim()
+  expect(winner).not.toBe('')
+  const landed = st.getByTestId('half-wheel').locator('[data-part="slot"][data-winner]')
+  await expect(landed).toHaveCount(1)
+  await expect(landed).toHaveAttribute('data-name', winner)
+  return winner
+}
+
+/** Lucky Draw page → Reveal speed: Fast. */
+export async function setFastReveal(page: Page): Promise<void> {
+  const speed = page.getByRole('combobox', { name: 'Reveal speed' })
+  await press(speed)
+  await press(page.getByRole('option', { name: 'Fast' }))
+  await expect(speed).toHaveText('Fast')
 }
 
 /** Prizes page → Add prize dialog. */
@@ -126,11 +168,11 @@ export async function addPrize(
 
 /** Participants page → Add participant dialog. */
 export async function addParticipant(page: Page, employeeId: string, fullName: string): Promise<void> {
-  await page.getByRole('button', { name: 'Add participant' }).first().click()
+  await press(page.getByRole('button', { name: 'Add participant' }).first())
   const dialog = page.getByRole('dialog', { name: 'Add participant' })
   await dialog.getByLabel('Employee ID').fill(employeeId)
   await dialog.getByLabel('Full name').fill(fullName)
-  await dialog.getByRole('button', { name: 'Add participant' }).click()
+  await press(dialog.getByRole('button', { name: 'Add participant' }))
   await expect(dialog).toBeHidden()
   await expect(page.getByText(`${fullName} was added.`)).toBeVisible()
 }

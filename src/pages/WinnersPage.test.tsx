@@ -5,6 +5,7 @@ import { filterWinners, DEFAULT_WINNER_FILTER, lastBatch } from '@/components/wi
 import { P, prize, renderWithI18n, resetStore, setData, win } from '@/components/winners/testUtils'
 import * as exportsModule from '@/services/export'
 import { useEventStore } from '@/store/eventStore'
+import { COMPACT_QUERY, mockMatchMedia } from '@/tests/matchMedia'
 
 vi.mock('@/services/export', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/export')>()
@@ -106,6 +107,38 @@ describe('WinnersPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Winner details' })
     expect(within(dialog).getByText('#2 Lê Minh Châu')).toBeInTheDocument()
     expect(within(dialog).getByText('Still in the participant list')).toBeInTheDocument()
+  })
+
+  describe('on compact layouts', () => {
+    let media: ReturnType<typeof mockMatchMedia>
+    beforeEach(() => {
+      media = mockMatchMedia(COMPACT_QUERY)
+    })
+    afterEach(() => media.restore())
+
+    it('lists cards instead of a table and opens the details from the name', async () => {
+      const user = userEvent.setup()
+      seed()
+      renderWithI18n(<WinnersPage />)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      const cards = within(screen.getByRole('list', { name: 'Winners' })).getAllByRole('listitem')
+      expect(cards).toHaveLength(3)
+      expect(cards[0]).toHaveTextContent('3Nguyễn Văn AnE001 · ITGrand Prize')
+
+      await user.click(within(cards[2]!).getByRole('button', { name: 'View details of Trần Thị Bình' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Winner details' })
+      expect(within(dialog).getByText('Trần Thị Bình')).toBeInTheDocument()
+    })
+
+    it('leaves the prize out of the cards in the grouped view', async () => {
+      const user = userEvent.setup()
+      seed()
+      renderWithI18n(<WinnersPage />)
+      await user.click(screen.getByRole('button', { name: 'By prize' }))
+      const cards = within(screen.getByRole('list', { name: 'First Prize' })).getAllByRole('listitem')
+      expect(cards).toHaveLength(2)
+      expect(cards[0]).not.toHaveTextContent('First Prize')
+    })
   })
 
   it('refuses to undo a draw made in another window after the dialog opened', async () => {

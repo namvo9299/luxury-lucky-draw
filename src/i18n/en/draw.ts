@@ -4,6 +4,7 @@ export default {
   stageLabel: 'Draw stage',
   openPresentation: 'Open presentation',
   backToOperator: 'Back to operator view',
+  present: 'Present',
 
   // stage
   drawButton: 'Draw',
@@ -12,11 +13,16 @@ export default {
   kbdSpace: 'Space',
   pressSpaceToDraw: 'Press Space to draw',
   pressSpaceToBegin: 'Press Space to begin',
+  tapToDraw: 'Tap Draw to draw',
+  tapToBegin: 'Tap Draw to begin',
+  previousPrize: 'Previous prize',
+  nextPrize: 'Next prize',
   selectPrizePrompt: 'Select a prize to begin',
   remainingOf: '{remaining} of {quantity} remaining',
   drawing: 'Drawing…',
   winnerConfirmed: 'Winner confirmed',
   winnersConfirmed: '{count} winners confirmed',
+  winnerConfirmedShort: 'Confirmed',
   winnerProgress: 'Winner {current} of {total}',
   winnerAnnouncement: '{name} wins {prize}',
   sequenceNumber: '#{sequence}',
@@ -40,6 +46,7 @@ export default {
   decrease: 'Fewer winners',
   increase: 'More winners',
   drawAllRemaining: 'Draw all remaining ({count})',
+  batchAll: 'All {count}',
 
   // errors
   errPrizeNotFound: 'This prize no longer exists.',
@@ -73,6 +80,9 @@ export default {
   current: 'Current',
   sound: 'Sound',
   volume: 'Volume',
+  spinDuration: 'Spin time',
+  spinSeconds: '{seconds} s',
+  spinMusic: 'Music while spinning',
   revealSpeed: 'Reveal speed',
   speedNormal: 'Normal',
   speedFast: 'Fast',
