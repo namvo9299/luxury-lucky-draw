@@ -40,7 +40,7 @@ export function WinnersExportMenu() {
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
+      <DropdownMenuContent collisionPadding={8}>
         <DropdownMenuItem onSelect={() => run('winners')}>{t('exportAll')}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run('winners-by-prize')}>{t('exportByPrize')}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run('full-results')}>{t('exportFull')}</DropdownMenuItem>
@@ -87,7 +87,7 @@ export function WinnersAdminMenu() {
             <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent>
+        <DropdownMenuContent collisionPadding={8}>
           <DropdownMenuItem
             disabled={winners.length === 0}
             onSelect={() => {
@@ -128,7 +128,7 @@ export function WinnersAdminMenu() {
                   time: formatTime(first.drawnAt),
                 })}
               </span>
-              <span className="mt-1 block font-display text-lg text-champagne">
+              <span className="mt-1 block font-display text-lg leading-snug wrap-anywhere text-fg">
                 {batch.map((w) => w.snapshot.fullName).join(', ')}
               </span>
             </>

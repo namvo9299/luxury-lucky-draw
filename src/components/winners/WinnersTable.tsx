@@ -16,7 +16,7 @@ export interface WinnersTableProps {
 export function WinnersTable({ winners, onView, hidePrize = false, 'aria-label': ariaLabel }: WinnersTableProps) {
   const t = useT('winners')
   return (
-    <Table aria-label={ariaLabel}>
+    <Table aria-label={ariaLabel} containerClassName="rounded-card">
       <THead>
         <TR>
           <TH className="w-16">{t('colSequence')}</TH>
@@ -35,8 +35,8 @@ export function WinnersTable({ winners, onView, hidePrize = false, 'aria-label':
       <TBody>
         {winners.map((w) => (
           <TR key={w.id}>
-            <TD className="font-display text-lg font-semibold text-gold tabular-nums">{w.sequence}</TD>
-            <TD className="font-display text-lg font-medium text-champagne">{w.snapshot.fullName}</TD>
+            <TD className="font-display text-lg font-semibold text-primary tabular-nums">{w.sequence}</TD>
+            <TD className="font-display text-lg font-semibold text-fg">{w.snapshot.fullName}</TD>
             <TD className="text-muted tabular-nums">{w.snapshot.employeeId ?? '—'}</TD>
             <TD className="text-muted">{w.snapshot.department ?? '—'}</TD>
             {!hidePrize && <TD>{w.prizeName}</TD>}

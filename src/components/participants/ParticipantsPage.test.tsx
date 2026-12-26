@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ParticipantsPage from '@/pages/ParticipantsPage'
 import { useEventStore } from '@/store/eventStore'
+import { COMPACT_QUERY, mockMatchMedia } from '@/tests/matchMedia'
 import type { WinnerRecord } from '@/types'
 import { person, resetStore, seed } from './testUtils'
 
@@ -195,5 +196,80 @@ describe('ParticipantsPage', () => {
     expect(data.participants.some((p) => p.id === 'emp:E001')).toBe(false)
     expect(data.winners).toHaveLength(1)
     expect(names()).not.toContain('Nguyễn Văn An')
+  })
+})
+
+describe('ParticipantsPage on a compact layout', () => {
+  let media: ReturnType<typeof mockMatchMedia>
+
+  beforeEach(async () => {
+    media = mockMatchMedia(COMPACT_QUERY)
+    await resetStore()
+  })
+  afterEach(() => media.restore())
+
+  const cards = () => within(screen.getByRole('list', { name: 'Participant list' })).getAllByRole('listitem')
+  const cardNames = () => cards().map((c) => within(c).getAllByRole('button')[0]!.textContent)
+
+  it('lists cards instead of a table', () => {
+    seed(PEOPLE)
+    render(<ParticipantsPage />)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(cardNames()).toEqual(PEOPLE.map((p) => p.fullName))
+    expect(cards()[0]).toHaveTextContent('E001 · IT')
+    expect(cards()[0]).toHaveTextContent('an@example.com')
+    expect(within(cards()[3]!).getByText('Generated ID')).toBeInTheDocument()
+  })
+
+  it('sorts with the select', async () => {
+    const user = userEvent.setup()
+    seed(PEOPLE)
+    render(<ParticipantsPage />)
+    const sort = screen.getByRole('combobox', { name: 'Sort participants' })
+    expect(sort).toHaveTextContent('Order added')
+
+    await user.click(sort)
+    await user.click(await screen.findByRole('option', { name: 'Name A to Z' }))
+    expect(cardNames()).toEqual(['Đặng Thu Hà', 'Lê Hoàng Cường', 'Nguyễn Văn An', 'Trần Thị Bình'])
+
+    await user.click(sort)
+    await user.click(await screen.findByRole('option', { name: 'ID descending' }))
+    expect(cardNames()).toEqual(['Lê Hoàng Cường', 'Trần Thị Bình', 'Nguyễn Văn An', 'Đặng Thu Hà'])
+  })
+
+  it('opens details from the name, and edits and deletes from the menu', async () => {
+    const user = userEvent.setup()
+    seed(PEOPLE)
+    render(<ParticipantsPage />)
+
+    await user.click(screen.getByRole('button', { name: 'View details of Trần Thị Bình' }))
+    expect(await screen.findByRole('dialog', { name: 'Trần Thị Bình' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Trần Thị Bình' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    const edit = await screen.findByRole('dialog', { name: 'Edit participant' })
+    expect(within(edit).getByLabelText('Employee ID')).toHaveValue('E002')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Trần Thị Bình' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Delete Trần Thị Bình?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Delete participant' }))
+    await waitFor(() => expect(cardNames()).not.toContain('Trần Thị Bình'))
+  })
+
+  it('keeps import and add in the header and moves the rest to a menu', async () => {
+    const user = userEvent.setup()
+    seed(PEOPLE)
+    render(<ParticipantsPage />)
+    expect(screen.getByRole('button', { name: 'Import Excel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add participant' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Export participants' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Download template' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Export participants' })).toBeInTheDocument()
   })
 })

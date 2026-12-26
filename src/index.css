@@ -1,38 +1,59 @@
-@import "@fontsource/cormorant-garamond/500.css";
-@import "@fontsource/cormorant-garamond/600.css";
-@import "@fontsource/cormorant-garamond/600-italic.css";
+@import "@fontsource/saira/600.css";
+@import "@fontsource/saira/700.css";
 @import "@fontsource/be-vietnam-pro/400.css";
 @import "@fontsource/be-vietnam-pro/500.css";
 @import "@fontsource/be-vietnam-pro/600.css";
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #080808;
-  --color-panel: #121212;
-  --color-panel-2: #1a1a1a;
-  --color-gold: #D4AF37;
-  --color-champagne: #F5D98E;
-  --color-gold-dark: #8C6B20;
-  --color-fg: #FFFFFF;
-  --color-muted: #A1A1AA;
-  --color-line: rgb(212 175 55 / 0.18);
-  --color-danger: #E5484D;
-  --color-success: #4CC38A;
-  --font-display: "Cormorant Garamond", serif;
+/* Phone held sideways: low, but wide enough for one row of icon + label pairs. */
+@custom-variant phone-landscape (@media (max-height: 479.98px) and (min-width: 560px));
+
+/* static: every token is emitted to :root, because canvas code (Confetti) reads them at runtime. */
+@theme static {
+  --color-canvas: #F3F7FF;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #E8EFFF;
+  --color-fg: #0B1B3B;
+  --color-muted: #506080;
+  --color-line: #D3DEF5;
+  --color-primary: #1F5BFF;
+  --color-primary-strong: #1849D6;
+  --color-on-primary: #FFFFFF;
+  /* Accents: fills only, never text on light backgrounds. */
+  --color-sun: #FFC629;
+  --color-on-sun: #3A2A00;
+  --color-aqua: #00C2D1;
+  --color-on-aqua: #00333A;
+  --color-coral: #FF6B5E;
+  --color-on-coral: #3D0A05;
+  --color-danger: #C42036;
+  --color-success: #0A7547;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(11 27 59 / 0.05), 0 8px 24px -8px rgb(11 27 59 / 0.12);
+  --font-display: "Saira", "Be Vietnam Pro", system-ui, sans-serif;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+    /* Bottom navigation without the safe area. */
+    --bottom-nav-height: 4rem;
+    @variant phone-landscape {
+      --bottom-nav-height: 3rem;
+    }
+  }
   html,
   body {
-    @apply bg-ink text-fg font-sans antialiased;
+    @apply bg-canvas text-fg font-sans antialiased;
   }
   ::selection {
-    @apply bg-gold/30;
+    @apply bg-primary/20;
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: #2a2a2a transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-muted) 40%, transparent) transparent;
   }
   ::-webkit-scrollbar {
     width: 8px;
@@ -42,11 +63,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2a2a2a;
+    background: color-mix(in srgb, var(--color-muted) 40%, transparent);
     border-radius: 4px;
   }
   :focus-visible {
-    outline: 1px solid var(--color-champagne);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 }

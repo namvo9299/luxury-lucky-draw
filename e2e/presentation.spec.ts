@@ -1,4 +1,4 @@
-import { expect, goTo, loadDemo, stage, test } from './fixtures'
+import { drawToTheEnd, expect, goTo, loadDemo, selectPrize, setFastReveal, stage, test, winnerRows } from './fixtures'
 
 test('presentation shortcuts: F fullscreen, M sound, Space draws; Space in a field does nothing', async ({ page }) => {
   await loadDemo(page)
@@ -49,4 +49,15 @@ test('presentation shortcuts: F fullscreen, M sound, Space draws; Space in a fie
   await expect(viNav.getByRole('link', { name: 'Người tham gia', exact: true })).toBeVisible()
   await expect(viNav.getByRole('link', { name: 'Participants', exact: true })).toHaveCount(0)
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
+})
+
+test('a full spin lands on the recorded winner', async ({ page }) => {
+  await loadDemo(page)
+  await goTo(page, 'Lucky Draw')
+  await selectPrize(page, 'Grand Prize')
+  await setFastReveal(page)
+  const winner = await drawToTheEnd(page)
+  await goTo(page, 'Winners')
+  await expect(winnerRows(page)).toHaveCount(1)
+  await expect(winnerRows(page).first()).toContainText(winner)
 })

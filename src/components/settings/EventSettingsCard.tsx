@@ -40,10 +40,10 @@ export function EventSettingsCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('eventTitle')}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="max-lg:px-4 max-lg:pb-4">
         <form
           className="space-y-5"
           onSubmit={(e) => {
@@ -74,7 +74,7 @@ export function EventSettingsCard() {
           </div>
           <LogoField />
           <div className="flex items-start justify-between gap-6">
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="settings-show-welcome" className="mb-0 text-sm text-fg">
                 {t('showWelcome')}
               </Label>
@@ -98,7 +98,7 @@ export function EventSettingsCard() {
             />
           </div>
           <div className="flex justify-end">
-            <Button type="submit">{tc('save')}</Button>
+            <Button type="submit" className="max-sm:w-full">{tc('save')}</Button>
           </div>
         </form>
       </CardContent>
@@ -142,15 +142,15 @@ function LogoField() {
   return (
     <div>
       <Label htmlFor="settings-logo-input">{t('logo')}</Label>
-      <div className="flex items-center gap-5">
-        <div className="flex size-20 shrink-0 items-center justify-center rounded-sm border border-line bg-ink">
+      <div className="flex items-start gap-4 sm:items-center sm:gap-5">
+        <div className="flex size-20 shrink-0 items-center justify-center rounded-control border border-line bg-canvas">
           {url ? (
             <img src={url} alt={t('logoAlt')} className="size-full object-contain p-1.5" />
           ) : (
             <ImageOff aria-label={t('logoNone')} className="size-5 text-muted" />
           )}
         </div>
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" icon={<Upload />} loading={busy} onClick={() => input.current?.click()}>
               {logoId ? t('logoReplace') : t('logoUpload')}

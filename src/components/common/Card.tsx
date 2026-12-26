@@ -2,7 +2,7 @@ import { forwardRef, type HTMLAttributes } from 'react'
 import { cn } from '@/utils/cn'
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  /** Gold border and soft glow for highlighted content. */
+  /** Primary border and soft shadow for highlighted content. */
   featured?: boolean
 }
 
@@ -15,8 +15,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       ref={ref}
       data-featured={featured || undefined}
       className={cn(
-        'rounded-sm border bg-panel',
-        featured ? 'border-gold/40 shadow-[0_0_40px_rgb(212_175_55/0.12)]' : 'border-line',
+        'rounded-card border bg-surface',
+        featured ? 'border-primary/30 shadow-card' : 'border-line',
         className,
       )}
       {...props}
@@ -35,7 +35,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
   { className, ...props },
   ref,
 ) {
-  return <h3 ref={ref} className={cn('font-display text-xl font-semibold text-champagne', className)} {...props} />
+  return <h3 ref={ref} className={cn('font-display text-xl font-semibold text-fg', className)} {...props} />
 })
 
 export const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function CardContent(

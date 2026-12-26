@@ -33,10 +33,10 @@ export function ReadinessChecklist() {
   ]
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('readinessTitle')}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="max-lg:px-4 max-lg:pb-4">
         <ul aria-label={t('readinessTitle')}>
           {items.map((item) => (
             <li key={item.key} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
@@ -47,10 +47,14 @@ export function ReadinessChecklist() {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm text-fg">{item.label}</span>
-                {item.detail && <span className="block text-xs text-muted">{item.detail}</span>}
+                {item.detail && <span className="block text-xs wrap-anywhere text-muted">{item.detail}</span>}
               </span>
               <span className="sr-only">{item.done ? t('readyDone') : t('readyTodo')}</span>
-              <Link to={item.to} className="text-xs text-gold hover:text-champagne" aria-label={`${t('readyGo')}: ${item.label}`}>
+              <Link
+                to={item.to}
+                className="-my-2.5 -mr-2 inline-flex min-h-10 shrink-0 items-center rounded-control px-2 text-sm font-medium text-primary hover:text-primary-strong pointer-coarse:min-h-11"
+                aria-label={`${t('readyGo')}: ${item.label}`}
+              >
                 {t('readyGo')}
               </Link>
             </li>

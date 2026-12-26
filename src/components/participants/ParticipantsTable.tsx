@@ -38,8 +38,8 @@ function SortHeader({
         onClick={() => onSort(sortKey)}
         aria-label={t('sortBy', { column: label })}
         className={cn(
-          'inline-flex items-center gap-1.5 uppercase tracking-[0.2em] transition-colors duration-200 hover:text-fg',
-          active && 'text-gold',
+          'inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-fg',
+          active && 'text-primary',
         )}
       >
         {label}
@@ -52,7 +52,7 @@ function SortHeader({
 export function ParticipantsTable({ rows, winCounts, sort, onSort, onView, onEdit, onDelete }: ParticipantsTableProps) {
   const t = useT('participants')
   return (
-    <Table aria-label={t('tableLabel')} containerClassName="rounded-sm border border-line">
+    <Table aria-label={t('tableLabel')} containerClassName="rounded-card border border-line bg-surface">
       <THead>
         <TR>
           <SortHeader label={t('colEmployeeId')} sortKey="employeeId" sort={sort} onSort={onSort} className="w-44" />
@@ -70,7 +70,7 @@ export function ParticipantsTable({ rows, winCounts, sort, onSort, onView, onEdi
             <TR key={p.id}>
               <TD className="tabular-nums">
                 {p.employeeId ? (
-                  <span className="tracking-wide">{p.employeeId}</span>
+                  <span>{p.employeeId}</span>
                 ) : (
                   <span className="inline-flex items-center gap-2 text-muted">
                     —<Badge>{t('generatedIdBadge')}</Badge>
@@ -81,7 +81,7 @@ export function ParticipantsTable({ rows, winCounts, sort, onSort, onView, onEdi
               <TD className="text-fg/90">{p.department ?? <span className="text-muted">—</span>}</TD>
               <TD className="text-muted">{p.email ?? '—'}</TD>
               <TD className="text-center tabular-nums">
-                {wins > 0 ? <Badge variant="gold">{wins}</Badge> : <span className="text-muted">0</span>}
+                {wins > 0 ? <Badge variant="primary">{wins}</Badge> : <span className="text-muted">0</span>}
               </TD>
               <TD className="text-right">
                 <div className="inline-flex items-center gap-1">

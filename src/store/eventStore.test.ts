@@ -248,6 +248,28 @@ describe('eventStore images', () => {
     expect(await storage.listImageIds()).toEqual([])
   })
 
+  it('stores, replaces and removes the background and the music', async () => {
+    const { s, storage } = await hydrated()
+    expect(await s().setEventBackground(png(1))).toEqual({ ok: true })
+    const first = s().data.event.backgroundImageId
+    expect(await s().setEventBackground(png(2))).toEqual({ ok: true })
+    const background = s().data.event.backgroundImageId
+    expect(background).not.toBe(first)
+    const song = new File([new Uint8Array([7])], 'song.mp3', { type: 'audio/mpeg' })
+    expect(await s().setEventMusic(song, song.name)).toEqual({ ok: true })
+    const { musicId, musicName } = s().data.event
+    expect(musicName).toBe('song.mp3')
+    expect((await storage.listImageIds()).sort()).toEqual([background, musicId].sort())
+    expect((await storage.getImage(musicId!))?.type).toBe('audio/mpeg')
+
+    await s().setEventBackground(null)
+    await s().setEventMusic(null)
+    expect(s().data.event).not.toHaveProperty('backgroundImageId')
+    expect(s().data.event).not.toHaveProperty('musicId')
+    expect(s().data.event).not.toHaveProperty('musicName')
+    expect(await storage.listImageIds()).toEqual([])
+  })
+
   it('newEvent deletes images no longer referenced', async () => {
     const { s, storage, allowId } = await seeded()
     await s().setEventLogo(png(1))

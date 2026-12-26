@@ -22,10 +22,11 @@ export interface ParsedBackup {
   images: { id: ID; blob: Blob }[]
 }
 
-/** Image ids referenced by the state (event logo, prize images), without duplicates. */
+/** Ids of the stored files the state uses (event logo, background and music, prize images), without duplicates. */
 export function referencedImageIds(state: EventState): ID[] {
   const ids = new Set<ID>()
-  if (state.event.logoImageId) ids.add(state.event.logoImageId)
+  const { logoImageId, backgroundImageId, musicId } = state.event
+  for (const id of [logoImageId, backgroundImageId, musicId]) if (id) ids.add(id)
   for (const p of state.prizes) if (p.imageId) ids.add(p.imageId)
   return [...ids]
 }

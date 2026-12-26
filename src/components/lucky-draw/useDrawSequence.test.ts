@@ -56,10 +56,12 @@ describe('useDrawSequence', () => {
     expect(result.current.state).toMatchObject({ phase: 'summary', index: 2 })
   })
 
-  it('fast mode: spin 2 s and 0.9 s per winner', () => {
-    const { result } = renderHook(() => useDrawSequence({ revealSpeed: 'fast' }))
+  it('fast mode shows each winner for 0.9 s; the spin takes the chosen time', () => {
+    const { result } = renderHook(() => useDrawSequence({ revealSpeed: 'fast', spinSeconds: 12 }))
     act(() => result.current.start([rec(1), rec(2)]))
-    act(() => vi.advanceTimersByTime(2000))
+    act(() => vi.advanceTimersByTime(11_999))
+    expect(result.current.state.phase).toBe('spinning')
+    act(() => vi.advanceTimersByTime(1))
     expect(result.current.state).toMatchObject({ phase: 'revealing', index: 0 })
     act(() => vi.advanceTimersByTime(900))
     expect(result.current.state).toMatchObject({ phase: 'revealing', index: 1 })
@@ -88,11 +90,11 @@ describe('useDrawSequence', () => {
     expect(result.current.state).toMatchObject({ phase: 'confirmed', index: 0 })
   })
 
-  it('keeps the timing captured at start when the speed changes mid-spin', () => {
-    let speed: 'normal' | 'fast' = 'normal'
-    const { result, rerender } = renderHook(() => useDrawSequence({ revealSpeed: speed }))
+  it('keeps the timing captured at start when the spin time changes mid-spin', () => {
+    let spinSeconds = 4.5
+    const { result, rerender } = renderHook(() => useDrawSequence({ revealSpeed: 'normal', spinSeconds }))
     act(() => result.current.start([rec(1)]))
-    speed = 'fast'
+    spinSeconds = 2
     rerender()
     act(() => vi.advanceTimersByTime(2000))
     expect(result.current.state.phase).toBe('spinning')

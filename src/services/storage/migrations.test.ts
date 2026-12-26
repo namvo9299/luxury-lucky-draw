@@ -110,3 +110,24 @@ describe('migrate', () => {
     expect(JSON.stringify(raw)).toBe(copy)
   })
 })
+
+describe('spin time, music and background', () => {
+  const read = (prefs: object, event: object = {}) => {
+    const r = migrate({ ...createEmptyState(), prefs, event }, NOW)
+    if (!r.ok) throw new Error(r.error)
+    return r.value
+  }
+
+  it('gives data saved before these settings the spin time it had', () => {
+    expect(read({ revealSpeed: 'normal' }).prefs).toMatchObject({ spinSeconds: 4.5, musicOn: true })
+    expect(read({ revealSpeed: 'fast' }).prefs.spinSeconds).toBe(2)
+    expect(read({ revealSpeed: 'fast', spinSeconds: 20 }).prefs.spinSeconds).toBe(20)
+    expect(read({ spinSeconds: 900, musicOn: false }).prefs).toMatchObject({ spinSeconds: 30, musicOn: false })
+  })
+
+  it('keeps the background and the music', () => {
+    const files = { backgroundImageId: 'img:1', musicId: 'img:2', musicName: 'a.mp3' }
+    expect(read({}, files).event).toMatchObject(files)
+    expect(read({}, { backgroundImageId: 3 }).event).not.toHaveProperty('backgroundImageId')
+  })
+})

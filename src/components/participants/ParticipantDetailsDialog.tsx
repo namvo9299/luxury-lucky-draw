@@ -14,9 +14,9 @@ export interface ParticipantDetailsDialogProps {
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-3 border-b border-line py-2.5 text-sm last:border-b-0">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 break-words text-fg">{children}</dd>
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-b border-line py-2.5 text-sm last:border-b-0 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <dt className="min-w-0 wrap-anywhere text-muted">{label}</dt>
+      <dd className="min-w-0 wrap-anywhere text-fg">{children}</dd>
     </div>
   )
 }
@@ -34,7 +34,6 @@ export function ParticipantDetailsDialog({ participant, wins, onClose, onEdit }:
       title={participant?.fullName ?? t('detailsTitle')}
       description={t('detailsTitle')}
       size="lg"
-      className="max-h-[90vh] overflow-y-auto"
       footer={
         participant ? (
           <>
@@ -93,13 +92,13 @@ export function ParticipantDetailsDialog({ participant, wins, onClose, onEdit }:
             ) : (
               <ul className="divide-y divide-line">
                 {wins.map((w) => (
-                  <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
-                    <span className="font-display text-lg text-champagne">{w.prizeName}</span>
+                  <li key={w.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
+                    <span className="min-w-0 wrap-anywhere font-display text-lg text-fg">{w.prizeName}</span>
                     <span className="flex items-center gap-3 text-muted tabular-nums">
                       <span>
                         {formatDate(w.drawnAt)} {formatTime(w.drawnAt)}
                       </span>
-                      <Badge variant="gold">{t('winSequence', { sequence: w.sequence })}</Badge>
+                      <Badge variant="primary">{t('winSequence', { sequence: w.sequence })}</Badge>
                     </span>
                   </li>
                 ))}

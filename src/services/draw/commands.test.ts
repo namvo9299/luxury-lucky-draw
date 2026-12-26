@@ -282,6 +282,14 @@ describe('event info & prefs', () => {
     expect(r2.event.subtitle).toBe('')
   })
 
+  it('updatePrefs clamps the spin time', () => {
+    const s = makeState(0)
+    expect(updatePrefs(s, { spinSeconds: 12 }).prefs.spinSeconds).toBe(12)
+    expect(updatePrefs(s, { spinSeconds: 0 }).prefs.spinSeconds).toBe(2)
+    expect(updatePrefs(s, { spinSeconds: 500 }).prefs.spinSeconds).toBe(30)
+    expect(updatePrefs(s, { spinSeconds: NaN }).prefs.spinSeconds).toBe(4.5)
+  })
+
   it('updatePrefs clamps volume', () => {
     const s = makeState(0)
     expect(updatePrefs(s, { volume: 2 }).prefs.volume).toBe(1)

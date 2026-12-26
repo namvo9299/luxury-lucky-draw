@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Button, Dialog, FieldError, Input, Label, toast } from '@/components/common'
+import { Button, Dialog, DialogActions, FieldError, Input, Label, toast } from '@/components/common'
 import { useT } from '@/i18n'
 import { isValidEmail, MAX_NAME_LENGTH } from '@/services/excel'
 import { useEventStore } from '@/store/eventStore'
@@ -125,7 +125,7 @@ function FormBody({ participant, onDone, onCancel }: { participant?: Participant
       </div>
       <div>
         <Label htmlFor={ids.fullName}>
-          {t('fieldFullName')} <span className="text-gold">*</span>
+          {t('fieldFullName')} <span className="text-primary">*</span>
         </Label>
         <Input
           id={ids.fullName}
@@ -166,24 +166,24 @@ function FormBody({ participant, onDone, onCancel }: { participant?: Participant
           onChange={(e) => setEmail(e.target.value)}
         />
         {emailWarning ? (
-          <p id={`${ids.email}-warning`} className="mt-1.5 text-xs text-champagne">
+          <p id={`${ids.email}-warning`} className="mt-1.5 text-xs text-fg">
             {t('emailWarning')}
           </p>
         ) : null}
       </div>
       {storeError ? (
-        <p role="alert" className="rounded-sm border border-danger/40 bg-danger/[0.06] px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-control border border-danger/40 bg-danger/[0.06] px-3 py-2 text-sm text-danger">
           {storeError}
         </p>
       ) : null}
-      <div className="flex items-center justify-end gap-3 pt-2">
+      <DialogActions>
         <Button variant="ghost" onClick={onCancel}>
           {tc('cancel')}
         </Button>
-        <Button type="submit" variant="solid">
+        <Button type="submit" variant="solid" className="max-sm:flex-auto!">
           {participant ? t('saveEdit') : t('saveAdd')}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }

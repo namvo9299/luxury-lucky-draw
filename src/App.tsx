@@ -25,8 +25,8 @@ const PAGES: Record<Exclude<RoutePath, '/stage'>, ComponentType> = {
 function LoadingScreen() {
   const t = useT('common')
   return (
-    <div role="status" aria-label={t('loading')} className="flex h-screen w-screen items-center justify-center bg-ink">
-      <span aria-hidden className="size-6 animate-spin rounded-full border border-gold/25 border-t-gold" />
+    <div role="status" aria-label={t('loading')} className="flex h-dvh w-full items-center justify-center bg-canvas">
+      <span aria-hidden className="size-6 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
     </div>
   )
 }

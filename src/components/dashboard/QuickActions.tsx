@@ -1,4 +1,4 @@
-import { Download, MonitorPlay, Sparkles, Upload } from 'lucide-react'
+import { Download, Upload } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@/components/common'
 import { errorMessage, exportResults } from '@/components/winners/exportResults'
 import { useT } from '@/i18n'
@@ -18,20 +18,14 @@ export function QuickActions() {
   }
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('actionsTitle')}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-2">
-        <Button variant="solid" icon={<Sparkles />} onClick={() => navigate('/draw')}>
-          {t('actionDraw')}
-        </Button>
-        <Button icon={<MonitorPlay />} onClick={() => navigate('/stage')}>
-          {t('actionStage')}
-        </Button>
-        <Button variant="ghost" icon={<Upload />} onClick={() => navigate('/participants')}>
+      <CardContent className="grid gap-2 max-lg:px-4 max-lg:pb-4 sm:max-xl:grid-cols-2">
+        <Button icon={<Upload />} onClick={() => navigate('/participants')}>
           {t('actionImport')}
         </Button>
-        <Button variant="ghost" icon={<Download />} onClick={exportAll}>
+        <Button icon={<Download />} onClick={exportAll}>
           {t('actionExport')}
         </Button>
       </CardContent>

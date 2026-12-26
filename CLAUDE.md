@@ -11,7 +11,8 @@ Stack: Vite + React 19 + TS strict + Tailwind v4 + Radix + motion + zustand + Sh
 - Winner selection only via `services/draw` with an injected `Rng`; never `Math.random` for selection. Tests use a seeded RNG from `src/tests`.
 - A draw is committed and persisted before any reveal animation runs; animation never decides the winner.
 - All UI strings go through `useT(ns)`; add keys to both `src/i18n/en/<ns>.ts` and `src/i18n/vi/<ns>.ts`.
-- Colors/fonts only via theme tokens in `src/index.css` (`ink, panel, gold, champagne, gold-dark, fg, muted, line`); small radii (`rounded-sm`); no new UI libraries.
+- Colors/fonts only via theme tokens in `src/index.css` (`canvas, surface, fg, muted, line, primary, danger, success`; accents `sun, aqua, coral` as fills only); radii `rounded-control`/`rounded-card`; no new UI libraries.
+- UI must work from 360px: `useCompactLayout` (<1024px), `RecordList` instead of tables, `DialogActions` for form buttons in dialogs.
 - Tests co-located as `*.test.ts(x)`; e2e in `e2e/`.
 - When adding or moving files, update `filemap.md`.
 

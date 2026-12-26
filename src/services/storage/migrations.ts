@@ -1,6 +1,7 @@
 // Runtime validation + schema migration of persisted/imported state (SPEC §7).
 // Hand-written guards; no dependencies on the DOM or IndexedDB.
 import { CURRENT_SCHEMA_VERSION, DEFAULT_EVENT_INFO, DEFAULT_PREFS } from '@/constants'
+import { clampSpinSeconds } from '@/services/draw/commands'
 import type {
   AuditAction,
   AuditEntry,
@@ -100,7 +101,10 @@ function readEvent(v: unknown): EventInfo {
     welcomeMessage: stringOr(v.welcomeMessage, DEFAULT_EVENT_INFO.welcomeMessage),
     showWelcome: typeof v.showWelcome === 'boolean' ? v.showWelcome : DEFAULT_EVENT_INFO.showWelcome,
   }
-  if (typeof v.logoImageId === 'string' && v.logoImageId !== '') event.logoImageId = v.logoImageId
+  for (const key of ['logoImageId', 'backgroundImageId', 'musicId', 'musicName'] as const) {
+    const value = v[key]
+    if (typeof value === 'string' && value !== '') event[key] = value
+  }
   return event
 }
 
@@ -111,6 +115,9 @@ function readPrefs(v: unknown): Prefs {
     lang: v.lang === 'en' || v.lang === 'vi' ? v.lang : DEFAULT_PREFS.lang,
     soundOn: typeof v.soundOn === 'boolean' ? v.soundOn : DEFAULT_PREFS.soundOn,
     volume: typeof v.volume === 'number' && Number.isFinite(v.volume) ? Math.min(1, Math.max(0, v.volume)) : DEFAULT_PREFS.volume,
+    musicOn: typeof v.musicOn === 'boolean' ? v.musicOn : DEFAULT_PREFS.musicOn,
+    // Before the spin time was a setting of its own, `fast` also meant a 2 s spin.
+    spinSeconds: clampSpinSeconds(v.spinSeconds, v.revealSpeed === 'fast' ? 2 : DEFAULT_PREFS.spinSeconds),
     revealSpeed: v.revealSpeed === 'normal' || v.revealSpeed === 'fast' ? v.revealSpeed : DEFAULT_PREFS.revealSpeed,
   }
 }

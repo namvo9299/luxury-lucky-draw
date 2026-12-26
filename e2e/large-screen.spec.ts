@@ -6,7 +6,16 @@ async function measure(page: Page, width: number, height: number) {
   const st = stage(page)
   await expect.poll(async () => (await st.boundingBox())?.width).toBeCloseTo(width, 0)
   const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
-  return { stage: (await st.boundingBox())!, name: await box('winner-name'), draw: await box('draw-button'), remaining: await box('stage-remaining') }
+  const all = async () => ({ stage: (await st.boundingBox())!, name: await box('winner-name'), draw: await box('draw-button'), remaining: await box('stage-remaining') })
+  // The wheel and the name are fitted a few frames after the resize: measure once nothing moves any more.
+  let last = await all()
+  await expect(async () => {
+    const previous = last
+    await page.waitForTimeout(150)
+    last = await all()
+    expect(last).toEqual(previous)
+  }).toPass({ timeout: 5000 })
+  return last
 }
 
 test('the stage fills a 4K screen with the proportions of 1080p', async ({ page }) => {

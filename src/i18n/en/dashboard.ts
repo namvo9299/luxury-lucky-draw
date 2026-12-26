@@ -1,7 +1,8 @@
 export default {
   title: 'Dashboard',
-  eyebrow: 'Overview',
   heroEyebrow: 'Tonight’s event',
+  heroDraw: 'Lucky Draw',
+  heroStage: 'Presentation',
   // stats
   statParticipants: 'Participants',
   statPrizes: 'Prizes',
@@ -42,8 +43,6 @@ export default {
   readyGo: 'Go',
   // quick actions
   actionsTitle: 'Quick actions',
-  actionDraw: 'Open Lucky Draw',
-  actionStage: 'Open presentation',
   actionImport: 'Import participants',
   actionExport: 'Export results',
   // first run
@@ -52,7 +51,7 @@ export default {
   firstRunBody:
     'Import your participant list and set up prizes, or load a demo event with 60 sample participants and 5 prizes to try everything first.',
   loadDemo: 'Load demo event',
-  startImport: 'Start by importing participants',
+  startImport: 'Import participants',
   demoConfirmTitle: 'Load the demo event?',
   demoConfirmBody: 'This adds 60 sample participants and 5 sample prizes to your current data.',
   demoLoaded: 'Demo event loaded: {participants} participants, {prizes} prizes',

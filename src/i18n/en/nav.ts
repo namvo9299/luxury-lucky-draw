@@ -8,5 +8,9 @@ export default {
   presentation: 'Presentation',
   language: 'Language',
   mainNavigation: 'Main navigation',
+  participantsShort: 'Participants',
+  luckyDrawShort: 'Lucky Draw',
+  winnersShort: 'Winners',
+  more: 'More',
   defaultEventName: 'Year End Gala',
 } as const

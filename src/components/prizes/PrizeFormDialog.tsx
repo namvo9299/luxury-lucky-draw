@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
-import { Button, Dialog, FieldError, Input, Label, Switch, Textarea, toast } from '@/components/common'
+import { Button, Dialog, DialogActions, FieldError, Input, Label, Switch, Textarea, toast } from '@/components/common'
 import { useImageUrl } from '@/hooks/useImageUrl'
 import { useT } from '@/i18n'
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from '@/services/storage/images'
@@ -210,9 +210,9 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
               <label
                 key={opt.value}
                 className={cn(
-                  'flex cursor-pointer gap-3 rounded-sm border p-4 transition-colors duration-200 ease-out',
-                  'has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-champagne',
-                  selected ? 'border-gold bg-gold/[0.06]' : 'border-line hover:border-gold/40',
+                  'flex cursor-pointer gap-3 rounded-card border p-4 transition-colors duration-200 ease-out',
+                  'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
+                  selected ? 'border-primary bg-primary/5' : 'border-line hover:border-primary/40',
                 )}
               >
                 <input
@@ -227,13 +227,13 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
                   aria-hidden
                   className={cn(
                     'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-                    selected ? 'border-gold' : 'border-muted/60',
+                    selected ? 'border-primary' : 'border-muted',
                   )}
                 >
-                  {selected && <span className="size-2 rounded-full bg-gold" />}
+                  {selected && <span className="size-2 rounded-full bg-primary" />}
                 </span>
                 <span>
-                  <span className={cn('block text-sm font-medium', selected ? 'text-gold' : 'text-fg')}>{t(opt.title)}</span>
+                  <span className={cn('block text-sm font-medium', selected ? 'text-primary-strong' : 'text-fg')}>{t(opt.title)}</span>
                   <span className="mt-1 block text-xs leading-relaxed text-muted">{t(opt.body)}</span>
                 </span>
               </label>
@@ -242,7 +242,7 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
         </div>
       </fieldset>
 
-      <div className="flex items-center justify-between gap-4 rounded-sm border border-line px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-card border border-line px-4 py-3">
         <div>
           <label htmlFor={ids.enabled} className="block text-sm text-fg">
             {t('enabledLabel')}
@@ -254,9 +254,9 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
 
       <div>
         <Label htmlFor={ids.image}>{t('imageLabel')}</Label>
-        <div className="flex items-center gap-4">
+        <div className="relative flex items-center gap-4">
           <PrizeThumbnail src={previewUrl} alt={previewUrl ? t('imagePreviewAlt') : t('noImage')} />
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap gap-2">
               <Button size="sm" icon={<ImagePlus aria-hidden />} onClick={() => fileInput.current?.click()}>
                 {hasImage ? t('replaceImage') : t('uploadImage')}
@@ -290,14 +290,14 @@ function PrizeForm({ prize, onDone, onCancel }: { prize?: Prize; onDone: () => v
         <FieldError>{errors.image}</FieldError>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-1">
+      <DialogActions>
         <Button variant="ghost" onClick={onCancel} disabled={saving}>
           {tc('cancel')}
         </Button>
         <Button type="submit" variant="solid" loading={saving}>
           {prize ? t('saveEdit') : t('saveAdd')}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }

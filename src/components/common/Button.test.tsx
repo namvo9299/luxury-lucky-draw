@@ -15,7 +15,9 @@ describe('Button', () => {
         Draw
       </Button>,
     )
-    expect(screen.getByRole('button', { name: 'Draw' })).toHaveClass('h-12', 'uppercase')
+    const btn = screen.getByRole('button', { name: 'Draw' })
+    expect(btn).toHaveClass('h-12', 'text-base')
+    expect(btn).not.toHaveClass('uppercase')
     expect(screen.getByTestId('icon')).toBeInTheDocument()
   })
 

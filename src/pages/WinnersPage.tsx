@@ -4,6 +4,7 @@ import { Button, Card, EmptyState, Input, Select } from '@/components/common'
 import { PageHeader } from '@/components/layout'
 import { AuditLog } from '@/components/winners/AuditLog'
 import { WinnerDetailsDialog } from '@/components/winners/WinnerDetailsDialog'
+import { WinnerCards } from '@/components/winners/WinnerCards'
 import { WinnersAdminMenu, WinnersExportMenu } from '@/components/winners/WinnersActions'
 import { WinnersTable } from '@/components/winners/WinnersTable'
 import {
@@ -14,6 +15,7 @@ import {
   type WinnerFilter,
   type WinnerSort,
 } from '@/components/winners/filterWinners'
+import { useCompactLayout } from '@/hooks/useMediaQuery'
 import { useT } from '@/i18n'
 import { navigate } from '@/router'
 import { useEventStore } from '@/store/eventStore'
@@ -25,6 +27,7 @@ type View = 'list' | 'grouped'
 
 export default function WinnersPage() {
   const t = useT('winners')
+  const compact = useCompactLayout()
   const winners = useEventStore((s) => s.data.winners)
   const prizes = usePrizesSorted()
   const [filter, setFilter] = useState<WinnerFilter>(DEFAULT_WINNER_FILTER)
@@ -71,8 +74,8 @@ export default function WinnersPage() {
   return (
     <>
       {header}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-64 flex-1">
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4 lg:flex lg:flex-wrap lg:items-center lg:gap-3">
+        <div className="relative col-span-full lg:min-w-64 lg:flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
           <Input
             type="search"
@@ -85,21 +88,21 @@ export default function WinnersPage() {
         </div>
         <Select
           aria-label={t('filterPrize')}
-          className="w-48"
+          className="text-sm pointer-coarse:text-sm lg:w-48"
           value={filter.prizeId}
           onValueChange={(prizeId) => patch({ prizeId })}
           options={[{ value: ALL, label: t('allPrizes') }, ...prizes.map((p) => ({ value: p.id, label: p.name }))]}
         />
         <Select
           aria-label={t('filterDepartment')}
-          className="w-48"
+          className="text-sm pointer-coarse:text-sm lg:w-48"
           value={filter.department}
           onValueChange={(department) => patch({ department })}
           options={[{ value: ALL, label: t('allDepartments') }, ...departments.map((d) => ({ value: d, label: d }))]}
         />
         <Select
           aria-label={t('sortLabel')}
-          className="w-44"
+          className="text-sm pointer-coarse:text-sm lg:w-44"
           value={filter.sort}
           onValueChange={(sort) => patch({ sort: sort as WinnerSort })}
           options={[
@@ -107,7 +110,7 @@ export default function WinnersPage() {
             { value: 'oldest', label: t('sortOldest') },
           ]}
         />
-        <div role="group" aria-label={t('viewLabel')} className="flex rounded-sm border border-line">
+        <div role="group" aria-label={t('viewLabel')} className="flex rounded-control border border-line bg-surface">
           {(
             [
               ['list', t('viewList'), <List key="i" aria-hidden />],
@@ -120,8 +123,9 @@ export default function WinnersPage() {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                'inline-flex h-10 items-center gap-2 px-3 text-sm transition-colors duration-200 [&_svg]:size-4',
-                view === v ? 'bg-gold/10 text-gold' : 'text-muted hover:text-fg',
+                'inline-flex h-9.5 items-center justify-center gap-2 px-3 text-sm whitespace-nowrap transition-colors duration-200 first:rounded-l-[9px] last:rounded-r-[9px] pointer-coarse:h-11 [&_svg]:size-4',
+                'max-lg:flex-1 max-lg:px-1 max-sm:text-[13px] max-lg:[&_svg]:hidden',
+                view === v ? 'bg-primary/10 text-primary-strong' : 'text-muted hover:text-fg',
               )}
             >
               {icon}
@@ -137,9 +141,13 @@ export default function WinnersPage() {
       {shown.length === 0 ? (
         <Card className="px-6 py-10 text-center text-sm text-muted">{t('noMatches')}</Card>
       ) : view === 'list' ? (
-        <Card>
-          <WinnersTable winners={shown} onView={setSelected} aria-label={t('title')} />
-        </Card>
+        compact ? (
+          <WinnerCards winners={shown} onView={setSelected} aria-label={t('title')} />
+        ) : (
+          <Card>
+            <WinnersTable winners={shown} onView={setSelected} aria-label={t('title')} />
+          </Card>
+        )
       ) : (
         <div className="space-y-6">
           {prizes.map((prize) => {
@@ -147,17 +155,21 @@ export default function WinnersPage() {
             if (list.length === 0) return null
             const drawn = winners.filter((w) => w.prizeId === prize.id).length
             return (
-              <Card key={prize.id}>
-                <section aria-label={prize.name}>
-                  <div className="flex items-baseline justify-between gap-4 px-6 pt-5 pb-3">
-                    <h2 className="font-display text-2xl font-semibold text-champagne">{prize.name}</h2>
-                    <span className="font-display text-lg text-gold tabular-nums">
-                      {t('drawnOfQuantity', { drawn, quantity: prize.quantity })}
-                    </span>
-                  </div>
-                  <WinnersTable winners={list} onView={setSelected} hidePrize aria-label={prize.name} />
-                </section>
-              </Card>
+              <section key={prize.id} aria-label={prize.name}>
+                <div className="flex items-baseline justify-between gap-4 pb-2 lg:pb-3">
+                  <h2 className="min-w-0 font-display text-xl font-semibold wrap-anywhere text-fg lg:text-2xl">{prize.name}</h2>
+                  <span className="shrink-0 font-display text-lg text-fg tabular-nums">
+                    {t('drawnOfQuantity', { drawn, quantity: prize.quantity })}
+                  </span>
+                </div>
+                {compact ? (
+                  <WinnerCards winners={list} onView={setSelected} hidePrize aria-label={prize.name} />
+                ) : (
+                  <Card>
+                    <WinnersTable winners={list} onView={setSelected} hidePrize aria-label={prize.name} />
+                  </Card>
+                )}
+              </section>
             )
           })}
         </div>

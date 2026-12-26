@@ -4,8 +4,10 @@ import { createIdbStorage } from '@/services/storage/db'
 import { createEventStore, useEventStore } from '@/store/eventStore'
 import { useToastStore } from '@/components/common'
 import { makeParticipant } from '@/tests/fixtures'
+import { mockMatchMedia } from '@/tests/matchMedia'
 import type { WinnerRecord } from '@/types'
 import { useDrawUiStore } from './drawUiStore'
+import { LastBatchCard } from './OperatorPanel'
 import { Stage } from './Stage'
 
 // Swap the app singleton for a store on a fresh fake-indexeddb database with a seeded rng
@@ -24,6 +26,13 @@ vi.mock('@/store/eventStore', async (importOriginal) => {
     ),
   }
 })
+
+// motion reads the media query once per page, so the preference is switched here.
+const reducedMotion = vi.hoisted(() => ({ current: false }))
+vi.mock('motion/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion/react')>()),
+  useReducedMotion: () => reducedMotion.current,
+}))
 
 const store = () => useEventStore.getState()
 
@@ -87,6 +96,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  reducedMotion.current = false
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -230,6 +240,189 @@ describe('Stage draw flow', () => {
     const soundOn = store().data.prefs.soundOn
     fireEvent.keyDown(window, { key: 'm' })
     expect(store().data.prefs.soundOn).toBe(!soundOn)
+  })
+})
+
+/** Everything a person can read outside the turning wheel, and everything exposed to assistive technology. */
+function readableText() {
+  const copy = document.body.cloneNode(true) as HTMLElement
+  for (const el of copy.querySelectorAll('[aria-hidden="true"]')) el.remove()
+  return copy.textContent ?? ''
+}
+
+/** Clicks Draw with setTimeout faked and waits for the committed records. */
+async function startDraw() {
+  const drawSpy = vi.spyOn(store(), 'draw')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  fireEvent.click(drawButton())
+  const result = (await act(async () => drawSpy.mock.results[0]?.value)) as { ok: true; records: WinnerRecord[] }
+  expect(stage()).toHaveAttribute('data-phase', 'spinning')
+  return result.records.map((r) => r.snapshot.fullName)
+}
+
+describe('Stage wheel', () => {
+  it('keeps one wheel through a draw and names the winner only after landing', async () => {
+    await seed()
+    render(<Stage presentation />)
+    const wheel = screen.getByTestId('half-wheel')
+    expect(wheel).toHaveAttribute('data-mode', 'idle')
+
+    // Everything rendered between the click and the landing, held and committed states included.
+    const seen: string[] = []
+    const observer = new MutationObserver(() => seen.push(readableText()))
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true })
+    const [winner] = await startDraw()
+    seen.push(readableText())
+    act(() => vi.advanceTimersByTime(4400))
+    seen.push(readableText())
+    observer.disconnect()
+    for (const text of seen) expect(text).not.toContain(winner)
+    expect(screen.getByTestId('half-wheel')).toBe(wheel)
+    expect(wheel).toHaveAttribute('data-mode', 'spinning')
+
+    act(() => vi.advanceTimersByTime(100))
+    expect(wheel).toHaveAttribute('data-mode', 'landed')
+    expect(screen.getByTestId('winner-name')).toHaveTextContent(winner!)
+    expect(readableText()).toContain(`${winner} wins Grand Prize`)
+    act(() => vi.advanceTimersByTime(1400))
+    expect(stage()).toHaveAttribute('data-phase', 'confirmed')
+    expect(screen.getByTestId('half-wheel')).toBe(wheel)
+  })
+
+  it('never shows the later winners of a batch early', async () => {
+    await seed({ participants: 30, quantity: 3 })
+    useDrawUiStore.setState({ batchSize: 3 })
+    render(
+      <>
+        <Stage presentation={false} />
+        <LastBatchCard />
+      </>,
+    )
+    const wheel = screen.getByTestId('half-wheel')
+    const names = await startDraw()
+    for (const name of names) expect(readableText()).not.toContain(name)
+    for (let i = 0; i < 3; i++) {
+      act(() => vi.advanceTimersByTime(i === 0 ? 4500 : 2200))
+      expect(stage()).toHaveAttribute('data-phase', 'revealing')
+      expect(screen.getByTestId('winner-name')).toHaveTextContent(names[i]!)
+      expect(screen.getByText(`Winner ${i + 1} of 3`)).toBeInTheDocument()
+      for (const later of names.slice(i + 1)) expect(readableText()).not.toContain(later)
+      expect(screen.queryAllByTestId('revealed-list').flatMap((el) => within(el).getAllByRole('listitem'))).toHaveLength(i)
+      expect(screen.getByTestId('half-wheel')).toBe(wheel)
+    }
+    act(() => vi.advanceTimersByTime(2200))
+    expect(stage()).toHaveAttribute('data-phase', 'summary')
+    expect(within(screen.getByTestId('batch-summary')).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByTestId('winner-name')).not.toBeInTheDocument()
+  })
+
+  it('keeps the new result out of the last-draw card while it is being committed', async () => {
+    await seed({ participants: 30 })
+    render(
+      <>
+        <Stage presentation={false} />
+        <LastBatchCard />
+      </>,
+    )
+    const seen: string[] = []
+    const observer = new MutationObserver(() => seen.push(readableText()))
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    const [winner] = await startDraw()
+    observer.disconnect()
+    expect(seen.length).toBeGreaterThan(0)
+    for (const text of seen) expect(text).not.toContain(winner)
+    expect(screen.queryByTestId('last-batch')).not.toBeInTheDocument()
+  })
+
+  it('Skip in the middle of a spin shows the committed winner on the same wheel', async () => {
+    await seed()
+    render(<Stage presentation={false} />)
+    const wheel = screen.getByTestId('half-wheel')
+    const [winner] = await startDraw()
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(stage()).toHaveAttribute('data-phase', 'confirmed')
+    expect(screen.getByTestId('winner-name')).toHaveTextContent(winner!)
+    expect(screen.getByTestId('half-wheel')).toBe(wheel)
+    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+  })
+
+  it('with reduced motion nothing turns and the hub says "Drawing…" until the reveal', async () => {
+    reducedMotion.current = true
+    await seed()
+    render(<Stage presentation />)
+    const position = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-part="slot"]')].map((el) => el.style.transform + el.dataset.name)
+    const before = position()
+    const [winner] = await startDraw()
+    await settle()
+    expect(position()).toEqual(before)
+    expect(screen.getByTestId('half-wheel')).toHaveTextContent('Drawing…')
+    expect(readableText()).not.toContain(winner)
+    act(() => vi.advanceTimersByTime(600))
+    expect(stage()).toHaveAttribute('data-phase', 'revealing')
+    expect(screen.getByTestId('winner-name')).toHaveTextContent(winner!)
+  })
+})
+
+describe('Stage controls', () => {
+  it('previous/next buttons switch the prize, stop at the ends and are off during a draw', async () => {
+    const first = await seed()
+    let second = ''
+    act(() => {
+      const r = store().addPrize({ name: 'Second Prize', quantity: 2, eligibility: 'allow-previous' })
+      if (r.ok) second = r.value.prize.id
+      const off = store().addPrize({ name: 'Switched off', quantity: 2, eligibility: 'allow-previous' })
+      if (off.ok) store().setPrizeEnabled(off.value.prize.id, false)
+    })
+    render(<Stage presentation />)
+    const previous = screen.getByRole('button', { name: 'Previous prize' })
+    const next = screen.getByRole('button', { name: 'Next prize' })
+    expect(previous).toBeDisabled()
+    fireEvent.click(next)
+    expect(store().data.currentPrizeId).toBe(second)
+    // The only prize after this one is disabled.
+    expect(next).toBeDisabled()
+    fireEvent.click(previous)
+    expect(store().data.currentPrizeId).toBe(first)
+
+    await startDraw()
+    expect(previous).toBeDisabled()
+    expect(next).toBeDisabled()
+  })
+
+  it('a mouse presentation shows neither Skip nor the batch size', async () => {
+    await seed()
+    render(<Stage presentation />)
+    expect(screen.getByText('Press Space to draw')).toBeInTheDocument()
+    expect(screen.getByText('Space')).toBeInTheDocument()
+    expect(screen.queryByTestId('batch-size')).not.toBeInTheDocument()
+    await startDraw()
+    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
+  })
+
+  it('a touch presentation has Skip, the batch size and tap hints instead of keys', async () => {
+    const media = mockMatchMedia('(pointer: coarse)')
+    try {
+      await seed()
+      act(() => {
+        store().updateEventInfo({ showWelcome: true, welcomeMessage: 'Welcome, everyone' })
+      })
+      render(<Stage presentation />)
+      expect(screen.getByText('Tap Draw to begin')).toBeInTheDocument()
+      expect(screen.queryByText('Space')).not.toBeInTheDocument()
+      fireEvent.click(drawButton())
+      expect(screen.getByText('Tap Draw to draw')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'More winners' }))
+      expect(screen.getByTestId('batch-size')).toHaveTextContent('2')
+      expect(drawButton()).toHaveTextContent('Draw 2')
+      await startDraw()
+      fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+      expect(stage()).toHaveAttribute('data-phase', 'summary')
+    } finally {
+      media.restore()
+    }
   })
 })
 

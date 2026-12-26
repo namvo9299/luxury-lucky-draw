@@ -4,12 +4,13 @@
 //   idle → spinning → revealing(0) → confirmed                       (batch of 1)
 //   idle → spinning → revealing(0) → … → revealing(n-1) → summary   (batch > 1)
 //   skip(): spinning|revealing → confirmed|summary
+import { DEFAULT_PREFS } from '@/constants'
 import type { RevealSpeed, WinnerRecord } from '@/types'
 
 export type DrawPhase = 'idle' | 'spinning' | 'revealing' | 'confirmed' | 'summary'
 
 export interface DrawTiming {
-  /** Roulette duration; it lands on the first winner exactly at the end. */
+  /** Wheel spin duration; it lands on the first winner exactly at the end. */
   spinMs: number
   /** Batch of 1: name reveal before the result counts as confirmed. */
   revealMs: number
@@ -37,13 +38,17 @@ export type DrawSequenceAction =
 
 export const REDUCED_SPIN_MS = 600
 
-const TIMINGS: Record<RevealSpeed, DrawTiming> = {
-  normal: { spinMs: 4500, revealMs: 1400, holdMs: 2200 },
-  fast: { spinMs: 2000, revealMs: 700, holdMs: 900 },
+const TIMINGS: Record<RevealSpeed, Omit<DrawTiming, 'spinMs'>> = {
+  normal: { revealMs: 1400, holdMs: 2200 },
+  fast: { revealMs: 700, holdMs: 900 },
 }
 
-export function getDrawTiming(speed: RevealSpeed, reducedMotion = false): DrawTiming {
-  const base = TIMINGS[speed] ?? TIMINGS.normal
+export function getDrawTiming(
+  speed: RevealSpeed,
+  reducedMotion = false,
+  spinSeconds: number = DEFAULT_PREFS.spinSeconds,
+): DrawTiming {
+  const base = { ...(TIMINGS[speed] ?? TIMINGS.normal), spinMs: spinSeconds * 1000 }
   return reducedMotion ? { ...base, spinMs: REDUCED_SPIN_MS, revealMs: Math.min(base.revealMs, 300) } : base
 }
 
@@ -61,7 +66,7 @@ export const initialDrawSequence: DrawSequenceState = {
   index: 0,
   runId: 0,
   skipped: false,
-  timing: TIMINGS.normal,
+  timing: getDrawTiming('normal'),
 }
 
 export function drawSequenceReducer(state: DrawSequenceState, action: DrawSequenceAction): DrawSequenceState {

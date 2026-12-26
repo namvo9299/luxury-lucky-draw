@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import ParticipantsPage from '@/pages/ParticipantsPage'
 import { useEventStore } from '@/store/eventStore'
 import { workbookFromRows, writeBuffer } from '@/tests/excel'
+import { mockMatchMedia } from '@/tests/matchMedia'
 import { person, resetStore, seed } from './testUtils'
 
 function xlsxFile(sheets: Record<string, unknown[][]>, name = 'guests.xlsx'): File {
@@ -130,5 +131,42 @@ describe('ImportWizard', () => {
     await waitFor(() =>
       expect(within(dialog).getByRole('alert')).toHaveTextContent('The file could not be read as a spreadsheet.'),
     )
+  })
+})
+
+describe('ImportWizard on a phone', () => {
+  let media: ReturnType<typeof mockMatchMedia>
+
+  beforeEach(async () => {
+    media = mockMatchMedia('(max-width: 639.98px)', '(pointer: coarse)')
+    await resetStore()
+  })
+  afterEach(() => media.restore())
+
+  it('shows a compact stepper, touch copy and an issue list', async () => {
+    const user = userEvent.setup()
+    render(<ParticipantsPage />)
+    await user.click(screen.getAllByRole('button', { name: 'Import Excel' })[0]!)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Step 1 of 5')).toBeInTheDocument()
+    expect(within(dialog).getByText('Tap to choose your Excel file')).toBeInTheDocument()
+
+    const rows = [
+      ['Employee ID', 'Full name'],
+      ['E1', 'Alice'],
+      ['E1', 'Bob'],
+    ]
+    await user.upload(within(dialog).getByLabelText('Choose a spreadsheet file'), xlsxFile({ Guests: rows }))
+    expect(await within(dialog).findByText('Step 3 of 5')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+
+    expect(within(dialog).queryByRole('table')).not.toBeInTheDocument()
+    const issue = within(within(dialog).getByRole('list', { name: 'Issues' })).getByRole('listitem')
+    expect(issue).toHaveTextContent('Row 3 · Employee ID')
+    expect(issue).toHaveTextContent('This employee ID appears earlier in the file; the row is skipped.')
+    expect(within(tile('statDuplicatesInFile')).getByText('1')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Import 1 participant' }))
+    expect(within(dialog).getByText('Step 5 of 5')).toBeInTheDocument()
   })
 })

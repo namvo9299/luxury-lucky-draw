@@ -71,6 +71,11 @@ export interface EventInfo {
   name: string
   subtitle: string
   logoImageId?: ID
+  /** Picture behind the wheel. */
+  backgroundImageId?: ID
+  /** The operator's own music for the spin (stored with the images); the built-in loop when absent. */
+  musicId?: ID
+  musicName?: string
   welcomeMessage: string
   showWelcome: boolean
 }
@@ -83,6 +88,11 @@ export interface Prefs {
   soundOn: boolean
   /** 0..1 */
   volume: number
+  /** Music while the wheel turns (needs soundOn). */
+  musicOn: boolean
+  /** How long the wheel turns. */
+  spinSeconds: number
+  /** How long each winner is shown. */
   revealSpeed: RevealSpeed
 }
 

@@ -16,7 +16,7 @@ export const DropdownMenuContent = forwardRef<
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          'z-50 min-w-44 overflow-hidden rounded-sm border border-line bg-panel-2 p-1 shadow-xl shadow-black/60',
+          'z-50 min-w-44 overflow-hidden rounded-card border border-line bg-surface p-1 shadow-xl shadow-fg/15',
           className,
         )}
         {...props}
@@ -35,11 +35,11 @@ export const DropdownMenuItem = forwardRef<ComponentRef<typeof MenuPrimitive.Ite
       <MenuPrimitive.Item
         ref={ref}
         className={cn(
-          'flex h-9 cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 text-sm outline-none [&_svg]:size-4',
+          'flex h-9 pointer-coarse:h-11 cursor-pointer select-none items-center gap-2 rounded-control px-2.5 text-sm outline-none [&_svg]:size-4',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',
           tone === 'danger'
             ? 'text-danger data-[highlighted]:bg-danger/10'
-            : 'text-fg data-[highlighted]:bg-gold/10 data-[highlighted]:text-champagne',
+            : 'text-fg data-[highlighted]:bg-surface-2 data-[highlighted]:text-primary-strong',
           className,
         )}
         {...props}
@@ -62,7 +62,7 @@ export const DropdownMenuLabel = forwardRef<
   return (
     <MenuPrimitive.Label
       ref={ref}
-      className={cn('px-2.5 py-1.5 text-[11px] uppercase tracking-[0.2em] text-muted', className)}
+      className={cn('px-2.5 py-1.5 text-xs font-medium text-muted', className)}
       {...props}
     />
   )

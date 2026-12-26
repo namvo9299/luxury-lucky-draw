@@ -48,7 +48,7 @@ import {
 } from '@/services/draw'
 import { exportBackup as exportBackupFile, parseBackup, referencedImageIds, restoreBackup } from '@/services/storage/backup'
 import { conflictError, createIdbStorage, StorageError, toStorageError, type StorageAdapter } from '@/services/storage/db'
-import { downscaleImage, validateImageFile, type ImageValidationError } from '@/services/storage/images'
+import { BACKGROUND_MAX_DIM, MAX_BACKGROUND_BYTES, downscaleImage, validateImageFile, type ImageValidationError } from '@/services/storage/images'
 import { loadInitialState } from '@/services/storage/repository'
 import { createSyncChannel, type SyncChannel } from '@/services/storage/sync'
 import type {
@@ -146,6 +146,10 @@ export interface EventStoreActions {
   // event & prefs
   updateEventInfo(patch: Partial<EventInfo>): ActionResult
   setEventLogo(file: Blob | null): Promise<ActionResult<ImageActionError>>
+  /** Like the logo, for the picture behind the wheel. */
+  setEventBackground(file: Blob | null): Promise<ActionResult<ImageActionError>>
+  /** Stores the music for the spin (null: back to the built-in one). The caller checks that it can be played. */
+  setEventMusic(file: Blob | null, name?: string): Promise<ActionResult<ImageActionError>>
   updatePrefs(patch: Partial<Prefs>): ActionResult
 
   // images
@@ -413,15 +417,29 @@ export function createEventStore(
       }
     }
 
-    async function storeImage(file: Blob): Promise<Result<ID, ImageActionError>> {
-      const valid = validateImageFile(file)
+    async function storeImage(file: Blob, maxBytes?: number, maxDim?: number): Promise<Result<ID, ImageActionError>> {
+      const valid = validateImageFile(file, maxBytes)
       if (!valid.ok) return valid
+      return storeFile(() => downscaleImage(file, maxDim))
+    }
+
+    async function storeFile(read: () => Blob | Promise<Blob>): Promise<Result<ID, ImageActionError>> {
       try {
-        const blob = await downscaleImage(file)
-        return ok(await storage.putImage(blob))
+        return ok(await storage.putImage(await read()))
       } catch (e) {
         return err({ code: 'STORAGE_ERROR', message: toStorageError(e).message })
       }
+    }
+
+    /** Puts a file just stored in an event field (undefined clears it), then deletes the one it replaced. */
+    function setEventFile(
+      key: 'logoImageId' | 'backgroundImageId' | 'musicId',
+      stored: ID | undefined,
+      extra: Partial<EventInfo> = {},
+    ): Promise<ActionResult<ImageActionError>> {
+      const previous = get().data.event[key]
+      applyState((s) => updateEventInfoCmd(s, { ...extra, [key]: stored }))
+      return saveThenClean([previous], stored)
     }
 
     /** Draw body; runs alone (see `exclusive`). `seen` is the epoch when the operator pressed Draw. */
@@ -592,16 +610,21 @@ export function createEventStore(
       updatePrefs: (patch) => applyState((s) => updatePrefsCmd(s, patch)),
 
       async setEventLogo(file) {
-        if (file === null) {
-          const previous = get().data.event.logoImageId
-          applyState((s) => updateEventInfoCmd(s, { logoImageId: undefined }))
-          return saveThenClean([previous])
-        }
+        if (file === null) return setEventFile('logoImageId', undefined)
         const stored = await storeImage(file)
-        if (!stored.ok) return stored
-        const previous = get().data.event.logoImageId
-        applyState((s) => updateEventInfoCmd(s, { logoImageId: stored.value }))
-        return saveThenClean([previous], stored.value)
+        return stored.ok ? setEventFile('logoImageId', stored.value) : stored
+      },
+
+      async setEventBackground(file) {
+        if (file === null) return setEventFile('backgroundImageId', undefined)
+        const stored = await storeImage(file, MAX_BACKGROUND_BYTES, BACKGROUND_MAX_DIM)
+        return stored.ok ? setEventFile('backgroundImageId', stored.value) : stored
+      },
+
+      async setEventMusic(file, name) {
+        if (file === null) return setEventFile('musicId', undefined, { musicName: undefined })
+        const stored = await storeFile(() => file)
+        return stored.ok ? setEventFile('musicId', stored.value, { musicName: name }) : stored
       },
 
       getImage: (imageId) => storage.getImage(imageId),

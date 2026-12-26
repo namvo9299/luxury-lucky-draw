@@ -11,7 +11,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader eyebrow={t('eyebrow')} title={t('title')} description={t('description')} />
-      <div className="max-w-4xl space-y-6">
+      <div className="max-w-4xl space-y-4 lg:space-y-6">
         <EventSettingsCard />
         <PresentationSettingsCard />
         <DataSettingsCard />

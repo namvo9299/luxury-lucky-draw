@@ -8,6 +8,8 @@ export interface BatchSizeControlProps {
   /** Winners still to draw for the current prize. */
   remaining: number
   disabled?: boolean
+  /** One row for the stage's control bar instead of the stacked form of the operator panel. */
+  inline?: boolean
   className?: string
 }
 
@@ -20,7 +22,7 @@ function blurIfMouse(e: MouseEvent<HTMLButtonElement>): void {
 }
 
 /** −/+ stepper for winners per draw, plus a "draw all remaining" shortcut. */
-export function BatchSizeControl({ remaining, disabled = false, className }: BatchSizeControlProps) {
+export function BatchSizeControl({ remaining, disabled = false, inline = false, className }: BatchSizeControlProps) {
   const t = useT('draw')
   const labelId = useId()
   const batchSize = useDrawUiStore((s) => s.batchSize)
@@ -30,14 +32,22 @@ export function BatchSizeControl({ remaining, disabled = false, className }: Bat
   const off = disabled || remaining <= 0
 
   const stepBtn =
-    'inline-flex size-8 items-center justify-center rounded-sm border border-line text-muted transition-colors duration-200 hover:border-gold/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-3.5'
+    'inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-fg transition-colors duration-200 hover:border-primary/40 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:size-11 [&_svg]:size-4'
+  const allLabel = t('drawAllRemaining', { count: Math.max(0, remaining) })
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <span id={labelId} className="text-[11px] font-medium uppercase tracking-[0.3em] text-muted">
+    <div className={cn('flex', inline ? 'items-center gap-2.5' : 'flex-col gap-2', className)}>
+      <span
+        id={labelId}
+        className={
+          inline
+            ? 'min-w-0 text-xs leading-tight font-medium text-muted @max-[640px]/stage:flex-1 @min-[640px]/stage:@max-[880px]/stage:sr-only [@container_stage_(max-height:439.98px)]:sr-only'
+            : 'text-sm text-fg'
+        }
+      >
         {t('batchSize')}
       </span>
-      <div className="flex items-center gap-2" role="group" aria-labelledby={labelId}>
+      <div className="flex shrink-0 items-center gap-1" role="group" aria-labelledby={labelId}>
         <button
           type="button"
           className={stepBtn}
@@ -53,7 +63,7 @@ export function BatchSizeControl({ remaining, disabled = false, className }: Bat
         <output
           aria-live="polite"
           data-testid="batch-size"
-          className="min-w-10 text-center font-display text-2xl leading-none font-semibold text-champagne tabular-nums"
+          className="min-w-10 text-center font-display text-2xl leading-none font-semibold text-fg tabular-nums"
         >
           {value}
         </output>
@@ -77,9 +87,16 @@ export function BatchSizeControl({ remaining, disabled = false, className }: Bat
           blurIfMouse(e)
           setBatchSize(max)
         }}
-        className="self-start text-xs text-gold/80 underline-offset-4 transition-colors duration-200 hover:text-champagne hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
+        aria-label={inline ? allLabel : undefined}
+        title={inline ? allLabel : undefined}
+        className={cn(
+          'text-primary transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40',
+          inline
+            ? 'h-9 shrink-0 rounded-control border border-line bg-surface px-3 text-[13px] font-medium tabular-nums hover:bg-surface-2 pointer-coarse:h-11'
+            : 'self-start text-[13px] underline-offset-4 hover:text-primary-strong hover:underline disabled:no-underline pointer-coarse:min-h-11',
+        )}
       >
-        {t('drawAllRemaining', { count: Math.max(0, remaining) })}
+        {inline ? t('batchAll', { count: Math.max(0, remaining) }) : allLabel}
       </button>
     </div>
   )

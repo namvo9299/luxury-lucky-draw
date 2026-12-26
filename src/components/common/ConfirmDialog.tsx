@@ -1,8 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useT } from '@/i18n'
-import { cn } from '@/utils/cn'
 import { Button } from './Button'
-import { Dialog } from './Dialog'
+import { Dialog, DialogActions } from './Dialog'
 import { Input, Label } from './Field'
 
 export interface ConfirmDialogProps {
@@ -85,14 +84,14 @@ function ConfirmBody({
           />
         </div>
       )}
-      <div className={cn('flex items-center justify-end gap-3', requireText !== undefined && 'mt-6')}>
+      <DialogActions className={requireText === undefined ? 'mt-0' : undefined}>
         <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
           {cancelLabel ?? t('cancel')}
         </Button>
         <Button type="submit" variant={tone === 'danger' ? 'danger' : 'solid'} disabled={gated} loading={loading}>
           {confirmLabel ?? t('confirm')}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }

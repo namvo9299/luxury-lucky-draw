@@ -1,6 +1,6 @@
 // Pure state commands (SPEC §4, §6). Every function returns new objects and never
 // mutates its input. Operations that can fail return a typed Result.
-import { CURRENT_SCHEMA_VERSION, DEFAULT_EVENT_INFO } from '@/constants'
+import { CURRENT_SCHEMA_VERSION, DEFAULT_EVENT_INFO, MAX_SPIN_SECONDS, MIN_SPIN_SECONDS } from '@/constants'
 import type {
   CommandError,
   EligibilityRule,
@@ -314,21 +314,31 @@ function definedOnly<T extends object>(patch: Partial<T>): Partial<T> {
   return Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<T>
 }
 
+const REMOVABLE = ['logoImageId', 'backgroundImageId', 'musicId', 'musicName'] as const
+
 /**
- * Shallow-merges event info (undefined values are ignored). Passing
- * `logoImageId: undefined` explicitly removes the logo.
+ * Shallow-merges event info (undefined values are ignored), except that an explicit
+ * `undefined` for one of these removes the file: logo, background, music.
  */
 export function updateEventInfo(state: EventState, patch: Partial<EventInfo>): EventState {
   const event: EventInfo = { ...state.event, ...definedOnly(patch) }
-  if ('logoImageId' in patch && patch.logoImageId === undefined) delete event.logoImageId
+  for (const key of REMOVABLE) if (key in patch && patch[key] === undefined) delete event[key]
   return { ...state, event }
 }
 
-/** Shallow-merges prefs (undefined values ignored); volume is clamped to 0..1 (non-finite values ignored). */
+export function clampSpinSeconds(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(MAX_SPIN_SECONDS, Math.max(MIN_SPIN_SECONDS, value))
+}
+
+/** Shallow-merges prefs (undefined values ignored); volume and spin time are clamped (non-finite values ignored). */
 export function updatePrefs(state: EventState, patch: Partial<Prefs>): EventState {
   const prefs: Prefs = { ...state.prefs, ...definedOnly(patch) }
   if (patch.volume !== undefined) {
     prefs.volume = Number.isFinite(patch.volume) ? Math.min(1, Math.max(0, patch.volume)) : state.prefs.volume
+  }
+  if (patch.spinSeconds !== undefined) {
+    prefs.spinSeconds = clampSpinSeconds(patch.spinSeconds, state.prefs.spinSeconds)
   }
   return { ...state, prefs }
 }

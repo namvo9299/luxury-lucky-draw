@@ -8,6 +8,7 @@ import {
   CardTitle,
   ConfirmDialog,
   Dialog,
+  DialogActions,
   Input,
   Label,
   Switch,
@@ -27,7 +28,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="border-b border-line py-5 first:pt-0 last:border-b-0 last:pb-0">
       <h4 className="text-sm font-medium text-fg">{title}</h4>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
-      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
+      <div className="mt-3 flex flex-wrap gap-2 max-sm:[&>button]:w-full">{children}</div>
     </section>
   )
 }
@@ -80,15 +81,15 @@ export function DataSettingsCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('dataTitle')}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="max-lg:px-4 max-lg:pb-4">
         <Section title={t('backupHeading')} hint={t('backupHint')}>
           <Button icon={<DatabaseBackup />} loading={exporting} onClick={() => void exportBackup()}>
             {t('exportBackup')}
           </Button>
-          <Button variant="ghost" icon={<FileUp />} onClick={() => fileInput.current?.click()}>
+          <Button icon={<FileUp />} onClick={() => fileInput.current?.click()}>
             {t('importBackup')}
           </Button>
           <input
@@ -106,15 +107,15 @@ export function DataSettingsCard() {
           />
         </Section>
         <Section title={t('exportsHeading')}>
-          <Button variant="ghost" icon={<FileDown />} onClick={() => exportXlsx('participants')}>
+          <Button icon={<FileDown />} onClick={() => exportXlsx('participants')}>
             {t('exportParticipants')}
           </Button>
-          <Button variant="ghost" icon={<FileDown />} onClick={() => exportXlsx('full-results')}>
+          <Button icon={<FileDown />} onClick={() => exportXlsx('full-results')}>
             {t('exportFullResults')}
           </Button>
         </Section>
         <Section title={t('demoHeading')} hint={t('demoHint')}>
-          <Button variant="ghost" icon={<Sparkles />} onClick={() => setOpen('demo')}>
+          <Button icon={<Sparkles />} onClick={() => setOpen('demo')}>
             {t('loadDemo')}
           </Button>
         </Section>
@@ -223,14 +224,14 @@ function NewEventBody({ onOpenChange }: { onOpenChange: (open: boolean) => void 
         onChange={(e) => setTyped(e.target.value)}
         disabled={busy}
       />
-      <div className="mt-6 flex items-center justify-end gap-3">
+      <DialogActions>
         <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
           {tc('cancel')}
         </Button>
         <Button type="submit" variant="danger" disabled={gated} loading={busy}>
           {t('newEventConfirm')}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }

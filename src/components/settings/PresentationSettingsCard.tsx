@@ -1,7 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle, Label, Select, Slider, Switch, Table, TBody, TD, TH, THead, TR } from '@/components/common'
+import { SpinDurationControl } from '@/components/lucky-draw/SpinSettings'
 import { useT } from '@/i18n'
 import { useEventStore } from '@/store/eventStore'
 import type { Lang, RevealSpeed } from '@/types'
+import { BackgroundField } from './BackgroundField'
+import { MusicField } from './MusicField'
 
 export function PresentationSettingsCard() {
   const t = useT('settings')
@@ -19,10 +22,10 @@ export function PresentationSettingsCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-lg:px-4 max-lg:pt-4 max-lg:pb-3">
         <CardTitle>{t('presentationTitle')}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="flex flex-col gap-5 max-lg:px-4 max-lg:pb-4">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <Label htmlFor="settings-lang">{t('language')}</Label>
@@ -51,6 +54,8 @@ export function PresentationSettingsCard() {
             />
           </div>
         </div>
+        <SpinDurationControl />
+        <BackgroundField />
         <div className="flex items-start justify-between gap-6">
           <div>
             <Label htmlFor="settings-sound" className="mb-0 text-sm text-fg">
@@ -60,6 +65,7 @@ export function PresentationSettingsCard() {
           </div>
           <Switch id="settings-sound" checked={prefs.soundOn} onCheckedChange={(soundOn) => update({ soundOn })} />
         </div>
+        <MusicField />
         <div>
           <div className="mb-2 flex items-baseline justify-between">
             <span id="settings-volume-label" className="text-xs font-medium text-muted">
@@ -77,10 +83,11 @@ export function PresentationSettingsCard() {
             onValueChange={(v) => update({ volume: (v[0] ?? 0) / 100 })}
           />
         </div>
-        <div>
+        {/* Not on phones and tablets without a mouse or trackpad: they rarely have a keyboard. */}
+        <div className="pointer-coarse:not-any-pointer-fine:hidden">
           <h4 className="mb-2 text-xs font-medium text-muted">{t('shortcutsTitle')}</h4>
-          <div className="rounded-sm border border-line">
-            <Table aria-label={t('shortcutsTitle')}>
+          <div className="rounded-card border border-line">
+            <Table aria-label={t('shortcutsTitle')} containerClassName="rounded-card">
               <THead>
                 <TR>
                   <TH className="w-28">{t('shortcutKey')}</TH>
@@ -91,7 +98,7 @@ export function PresentationSettingsCard() {
                 {shortcuts.map(([key, action]) => (
                   <TR key={key}>
                     <TD className="h-10">
-                      <kbd className="rounded-sm border border-line bg-ink px-2 py-0.5 font-mono text-xs text-champagne">{key}</kbd>
+                      <kbd className="rounded-control border border-line bg-canvas px-2 py-0.5 font-mono text-xs text-fg">{key}</kbd>
                     </TD>
                     <TD className="h-10 text-sm text-muted">{action}</TD>
                   </TR>
